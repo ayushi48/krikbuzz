@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: MONGO_URL, sync: false }
+      - { key: ADMIN_EMAIL, value: admin@krikbuzz.live }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: FAN_EMAIL, value: fan@krikbuzz.live }
+      - { key: FAN_PASSWORD, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: LLM_NAME, value: gemini }
+      - { key: LLM_BASE_URL, value: "https://generativelanguage.googleapis.com/v1beta/openai" }
+      - { key: LLM_MODEL, value: gemini-3.5-flash-lite }
+      - { key: LLM_API_KEY, sync: false }
+      - { key: LLM2_NAME, value: groq }
+      - { key: LLM2_BASE_URL, value: "https://api.groq.com/openai/v1" }
+      - { key: LLM2_MODEL, value: openai/gpt-oss-120b }
+      - { key: LLM2_API_KEY, sync: false }

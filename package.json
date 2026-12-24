@@ -1,0 +1,16 @@
+{
+  "name": "krikbuzz-live",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "setup": "npm ci --prefix server && npm ci --include=dev --prefix client",
+    "build": "npm run setup && npm run build --prefix client",
+    "start": "node server/src/index.js",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "test": "npm test --prefix server",
+    "test:contract": "npm run test:contract --prefix server",
+    "load": "node scripts/loadtest.js"
+  }
+}
