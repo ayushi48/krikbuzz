@@ -1,0 +1,31 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo: { image: "mongo:7", ports: ["27017:27017"] }
+      redis: { image: "redis:7-alpine", ports: ["6379:6379"] }
+    env:
+      MONGO_URL: mongodb://127.0.0.1:27017/krikbuzz
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: ci-only-secret-0123456789
+      ADMIN_EMAIL: admin@krikbuzz.live
+      ADMIN_PASSWORD: admin1234
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run build
+      - run: npm test
+      - name: Start two servers
+        run: |
+          PORT=4001 node server/src/index.js > s1.log 2>&1 &
+          PORT=4002 node server/src/index.js > s2.log 2>&1 &
+          sleep 12
+      - name: Contract tests on real MongoDB
+        run: BASE_URL=http://localhost:4002 npm run test:contract
+      - name: 50 fans on two servers
+        run: npm run load -- http://localhost:4001 50 20 http://localhost:4002
+      - if: always()
+        run: cat s1.log s2.log
