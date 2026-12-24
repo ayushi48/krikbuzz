@@ -28,7 +28,8 @@ export async function askLlm({ system, user, timeoutMs = 4000, who = 'fan', maxT
       const res = await fetch(`${p.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${p.apiKey}` },
-        body: JSON.stringify({ model: p.model, temperature: 0.7, max_tokens: maxTokens,
+        // gpt-oss models "think" before answering. Low effort keeps the answer inside max_tokens and saves free quota.
+        body: JSON.stringify({ model: p.model, temperature: 0.7, max_tokens: maxTokens, ...(/gpt-oss/.test(p.model) ? { reasoning_effort: 'low' } : {}),
           messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
         signal: AbortSignal.timeout(left),
       });

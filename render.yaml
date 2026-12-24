@@ -23,5 +23,10 @@ services:
       - { key: LLM_API_KEY, sync: false }
       - { key: LLM2_NAME, value: groq }
       - { key: LLM2_BASE_URL, value: "https://api.groq.com/openai/v1" }
-      - { key: LLM2_MODEL, value: openai/gpt-oss-120b }
+      - { key: LLM2_MODEL, value: openai/gpt-oss-20b }
       - { key: LLM2_API_KEY, sync: false }
+      # A second Groq model on the same key: each model has its own free limit.
+      - { key: LLM3_NAME, value: groq-qwen }
+      - { key: LLM3_BASE_URL, value: "https://api.groq.com/openai/v1" }
+      - { key: LLM3_MODEL, value: qwen/qwen3.8-27b }
+      - { key: LLM3_API_KEY, sync: false }
