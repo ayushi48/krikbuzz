@@ -82,7 +82,7 @@ _Live link results: add the output of `npm run load -- <live link> 50 30` here._
 | G2 | Innings summary with 3 highlights | Done |
 | Bonus | Wicket push alerts, offline scorecard (PWA), voice questions | Done |
 | Extra | Commentary in English, Hindi and Hinglish; win chance; graphs; replay of any ball; live delay on screen; emoji reactions; system status; admin controls | Done |
-| Extra | 3D match simulator at `/3d` (see below) | Done |
+| Extra | 3D view of the live match with video controls, commentator voice, fans counter (see below) | Done |
 
 ### Hidden problems and how they are handled
 
@@ -92,18 +92,22 @@ _Live link results: add the output of `npm run load -- <live link> 50 30` here._
 | Looping match: over 1 comes back every loop | Every prediction stores the loop number. The unique database index is `matchId + loop + innings + over + userId`. |
 | Sleeping free server | The server visits its own public link (`/api/health`) every 10 minutes, so a free host such as Render never sees 15 quiet minutes. On Render the link is found by itself (`RENDER_EXTERNAL_URL`). Elsewhere set `KEEP_AWAKE_URL`. The status page shows the last visit. One always-on free service uses about 744 of Render's 750 free hours in January, so keep only this one free service running. |
 
-### 3D match simulator (`/3d`)
+### 3D view of the live match
 
-A separate page that plays a whole match in a 3D stadium, in the browser only. It never changes the live match.
+On the match page, under the scoreboard and graphs. It plays the **same balls** as the ball-by-ball feed, from the same records.
 
-- **Code:** all of it is in `client/src/features/match3d/`. It uses the same scoring engine as the server (`@engine/scoring.js`), so the rules are the same: free hits, strike changes, innings break, chase and result.
-- **Libraries:** three.js with `@react-three/fiber` and `@react-three/drei`. Every model is built from simple shapes. Textures are drawn on canvases, so there are no image or font downloads and the page works with the site's strict CSP.
-- **What it shows:**
-  - a stadium with floodlights and a live score screen
-  - 22 animated players and 2 umpires with signals
-  - about 6,000 fans, animated in the vertex shader in one draw call, with the Mexican wave, flags, fireworks and crowd sound
-  - five cameras, and slow-motion replays on sixes and wickets
-- **Loading:** three.js is about 1 MB, so it loads only on `/3d`. Other pages stay small.
+- **What always matches the feed:** runs, extras, wicket type, the fielder who took the catch or ran the batter out, the batter and the bowler.
+- **Shot direction:** when the commentary names a direction ("through the covers", "over midwicket"), the shot goes there. A new ball waits up to 1.5 s for its AI commentary line, so the shot can follow it.
+- **Same every time:** each ball's animation is seeded from its sequence number, so a replay looks exactly as it did live.
+- **Video controls, like YouTube:**
+  - a timeline of the whole match, with wickets, sixes and fours marked
+  - back 10 s (4 balls), replay the last ball, forward 10 s
+  - speed 1x, 2x or 4x when watching from the past
+  - **GO LIVE** to jump back to the newest ball
+  - keys: K or Space to pause, J and L to move 10 s, G to go live, 1–5 for the cameras
+- **Commentator voice (optional):** speaks only the big moments, using the AI line for boundaries and wickets. It also calls milestones, no-balls and the end of each over, and adds a short word on about 1 quiet ball in 5. Big moments are spoken higher and with more energy, so they stand out.
+- **Code:** `client/src/features/match3d/`, built with three.js and `@react-three/fiber`. Every model is built from simple shapes, and nothing is downloaded, so the site's strict CSP still works.
+- **Fans tile:** the scoreboard counts the different fans who have logged in. It goes up, live on every open page, the first time a new fan ID logs in.
 
 Voice questions need a browser with speech recognition, such as Chrome. On iPhone, push alerts need the site added to the Home Screen first.
 

@@ -17,12 +17,14 @@ import { moderate } from '../ai/moderation.js';
 import { askMatch } from '../ai/ask.js';
 import { aiStats, hasLlm, providerStats } from '../ai/llm.js';
 import { awake } from '../services/keepAwake.js';
+import { fanCount, noteLogin } from '../services/fans.js';
 
 const text = (v, max) => (typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max ? v.trim() : null);
 const bad = (res, error, code = 'bad_request', status = 400) => res.status(status).json({ error, code });
 
 export function api(runners) {
   const r = Router();
+  const loggedIn = (user) => noteLogin(user, Object.keys(runners)).catch((e) => console.error('[fans]', e.message));
   r.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
   // ---------- auth ----------
@@ -35,6 +37,7 @@ export function api(runners) {
     if (!name) return bad(res, 'Enter your name (up to 40 characters)');
     try {
       const user = await createUser({ email, password, name }); // always a fan
+      loggedIn(user);
       res.status(201).json({ token: issueToken(user), user: publicUser(user) });
     } catch (e) {
       if (isDuplicate(e)) return bad(res, 'This email already has an account. Log in instead.', 'email_taken', 409);
@@ -54,6 +57,7 @@ export function api(runners) {
       if (wait) return bad(res, 'Too many wrong tries. Wait a few minutes.', 'rate_limited', 429);
       return bad(res, 'Wrong email or password', 'bad_login', 401);
     }
+    loggedIn(user);
     res.json({ token: issueToken(user), user: publicUser(user) });
   });
 
@@ -64,6 +68,7 @@ export function api(runners) {
     try { person = await verifyGoogle(req.body.credential, config.googleClientId); }
     catch { return bad(res, 'Google sign-in failed. Try again.', 'bad_google_token', 401); }
     const user = await googleUser(person);
+    loggedIn(user);
     res.json({ token: issueToken(user), user: publicUser(user) });
   });
   r.get('/config', (_req, res) => res.json({ googleClientId: config.googleClientId }));
@@ -73,9 +78,10 @@ export function api(runners) {
     const id = crypto.randomBytes(4).toString('hex');
     const user = await createUser({ email: `guest-${id}@guest.invalid`, password: crypto.randomBytes(16).toString('hex'),
       name: `Fan ${id.slice(0, 4).toUpperCase()}`, guest: true });
+    loggedIn(user);
     res.status(201).json({ token: issueToken(user), user: publicUser(user) });
   });
-  r.get('/auth/me', requireAuth, (req, res) => res.json({ user: publicUser(req.user) }));
+  r.get('/auth/me', requireAuth, (req, res) => { loggedIn(req.user); res.json({ user: publicUser(req.user) }); });
 
   // ---------- matches ----------
   const summaryOf = (m) => {
@@ -89,7 +95,7 @@ export function api(runners) {
 
   r.get('/matches/:id', async (req, res) => {
     const m = await col('matches').findOne({ _id: req.params.id });
-    res.json({ match: summaryOf(m), scorecard: publicState(m.state), state: m.state, position: m.position,
+    res.json({ match: summaryOf(m), scorecard: publicState(m.state), state: m.state, position: m.position, fans: await fanCount(),
       loopStartSeq: m.loopStartSeq, lastResult: m.lastResult, serverTime: Date.now() });
   });
 

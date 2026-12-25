@@ -67,6 +67,9 @@ function ReadAloud({ on, setOn, lang }) {
 export default function Feed({ m, lang, setLang, reactions = true }) {
   const [show, setShow] = useState(3); const [aloud, setAloud] = useState(false);
   useReadAloud(m, lang, aloud); const [playing, setPlaying] = useState(null); const speak = canSpeak();
+  // Only one voice at a time: the 3D commentator and this read-aloud switch each other off.
+  useEffect(() => { const f = (e) => { if (e.detail === '3d') setAloud(false); }; window.addEventListener('krikbuzz:voice', f); return () => window.removeEventListener('krikbuzz:voice', f); }, []);
+  useEffect(() => { if (aloud) window.dispatchEvent(new CustomEvent('krikbuzz:voice', { detail: 'feed' })); }, [aloud]);
   const overs = [];
   for (const b of m.balls) {
     const o = overs.at(-1);

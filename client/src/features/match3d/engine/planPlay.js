@@ -6,7 +6,10 @@
 import { BOWLER_X, CREASE_Z, HALF_PITCH, KEEPER_BY_STUMPS, NON_STRIKER_SPOT, POSITIONS, ROPE_R, RUNUP_Z, STAND_H, STAND_R0, STAND_R1,
   STRIKER_SPOT, T, UMPIRE_SPOTS } from '../constants.js';
 
-const R = (a, b) => a + Math.random() * (b - a);
+// Seeded random numbers: the same ball always plays out the same way, so a replay matches what was seen live.
+let rnd = Math.random;
+function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const R = (a, b) => a + rnd() * (b - a);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 const BASE = Object.fromEntries(POSITIONS.map((p) => [p.id, p.pos]));
@@ -28,6 +31,10 @@ function nearest(p, skip = ['wk', 'slip']) {
 }
 
 export function planPlay(ev, slots, next) {
+  rnd = ev.seed != null ? seeded(ev.seed) : Math.random;
+  const hasDir = ev.dir != null; // the commentary said where the ball went
+  // Byes and leg byes: the batter misses or is hit on the pad, the batters still run.
+  const extraSwing = ev.extraKind === 'legbye' ? 'pad' : ev.extraKind === 'bye' ? 'miss' : null;
   const { kind, wicketType, ball } = ev;
   const strikerSlot = slots.A === ev.striker ? 'A' : 'B'; const nonSlot = strikerSlot === 'A' ? 'B' : 'A';
   const actors = {}; const signals = []; const stumps = { striker: null, bowler: null };
@@ -90,7 +97,7 @@ export function planPlay(ev, slots, next) {
   // A boundary, a run-scoring shot, or a defensive shot, by runs off the bat.
   const playRuns = (n) => {
     if (n === 6) {
-      const deg = R(-150, 150) * (Math.random() < 0.7 ? 0.55 : 1); const dir = dirOf(deg);
+      const deg = hasDir ? ev.dir + R(-6, 6) : R(-150, 150) * (rnd() < 0.7 ? 0.55 : 1); const dir = dirOf(deg);
       const r = R(STAND_R0 + 4, STAND_R1 - 6); const land = onCircle(dir, r);
       const dur = 2.9; seg.push({ t0: C, t1: C + dur, a: arrive, b: [land[0], standY(r) + 0.6, land[1]], h: 26 });
       swing('loft'); act(strikerSlot, C + 0.5, C + 2.6, 'admire');
@@ -98,19 +105,25 @@ export function planPlay(ev, slots, next) {
       act(id, C + 2.2, C + 3.2, 'lookUp'); tResolve = C + dur; big = 'six'; follow = true;
       signals.push(['umpB', 'six']);
     } else if (n === 4) {
-      const deg = R(-160, 160); const dir = dirOf(deg); const rope = onCircle(dir, ROPE_R); const board = onCircle(dir, ROPE_R + 1.6);
-      const { tb } = groundShot(board); swing(Math.abs(deg) > 100 ? 'cut' : 'drive');
+      const deg = hasDir ? ev.dir + R(-8, 8) : R(-160, 160); const dir = dirOf(deg); const rope = onCircle(dir, ROPE_R); const board = onCircle(dir, ROPE_R + 1.6);
+      const { tb } = groundShot(board); swing(extraSwing || (Math.abs(deg) > 100 ? 'cut' : 'drive'));
       const id = nearest(rope); const from = BASE[id];
       go(id, C + 0.25, from); go(id, tb + 0.3, lerp2(from, onCircle(dir, ROPE_R - 1.2), 0.85)); act(id, tb + 0.1, tb + 0.9, 'slide', Math.sign(from[0] - rope[0]) || 1);
       tResolve = tb - 0.15; big = 'four'; signals.push(['umpB', 'four']);
     } else if (n > 0) {
-      runs = n; const outfield = POSITIONS.filter((f) => !['wk', 'slip'].includes(f.id)); const id = outfield[Math.floor(Math.random() * outfield.length)].id;
-      const from = BASE[id]; const dir = [(from[0] - S[0]) / dist(from, S), (from[1] - S[1]) / dist(from, S)];
-      const turn = R(-0.35, 0.35); const dd = [dir[0] * Math.cos(turn) - dir[1] * Math.sin(turn), dir[0] * Math.sin(turn) + dir[1] * Math.cos(turn)];
+      runs = n; const outfield = POSITIONS.filter((f) => !['wk', 'slip'].includes(f.id));
+      let id = outfield[Math.floor(rnd() * outfield.length)].id;
+      let dd;
+      if (hasDir) dd = dirOf(ev.dir + R(-10, 10));
+      else {
+        const from = BASE[id]; const dir = [(from[0] - S[0]) / dist(from, S), (from[1] - S[1]) / dist(from, S)];
+        const turn = R(-0.35, 0.35); dd = [dir[0] * Math.cos(turn) - dir[1] * Math.sin(turn), dir[0] * Math.sin(turn) + dir[1] * Math.cos(turn)];
+      }
       const d = Math.min(ROPE_R - 6, n === 1 ? R(17, 26) : n === 2 ? R(32, 44) : R(52, 58));
       const p = [S[0] + dd[0] * d, S[1] + dd[1] * d];
       if (dist(onCircle(dd, ROPE_R), S) < d + 3) { p[0] = onCircle(dd, ROPE_R - 6)[0]; p[1] = onCircle(dd, ROPE_R - 6)[1]; }
-      const { tb } = groundShot(p); swing(Math.random() < 0.5 ? 'drive' : 'push');
+      if (hasDir) id = nearest(p);
+      const { tb } = groundShot(p); swing(extraSwing || (rnd() < 0.5 ? 'drive' : 'push'));
       const { tPick } = chase(p, tb, id);
       const runEnd = runBetween(n, C + 0.35);
       // Hold the ball, then throw it to the keeper, who has run up to the stumps.
@@ -119,12 +132,12 @@ export function planPlay(ev, slots, next) {
       act(id, tPick - 0.05, tPick + 0.25, 'pickup'); act(id, tThrow - 0.15, tThrow + 0.3, 'throw');
       go('wk', C + 0.4, BASE.wk); go('wk', C + 1.5, KEEPER_BY_STUMPS); act('wk', tThrow + flight - 0.15, tThrow + flight + 0.4, 'gather');
       tResolve = Math.max(runEnd, tThrow + flight);
-    } else if (Math.random() < 0.5) {
+    } else if (ev.shot === 'defend' || (!ev.shot && rnd() < 0.5)) {
       const p = [R(-1.5, 2), R(-6.5, -4.5)]; groundShot(p); swing('defend'); tResolve = C + 1.0;
       go('bowler', T.release + 0.75, [BOWLER_X + 0.9, CREASE_Z - 3.6]); go('bowler', C + 1.6, [p[0] + 0.4, p[1] + 0.6]); act('bowler', C + 1.6, C + 1.9, 'pickup');
       seg.push({ t0: C + 1.75, t1: C + 3.4, carry: 'bowler' });
     } else {
-      seg.push({ t0: C, t1: C + 0.33, a: arrive, b: [0.35, 0.85, -13.3], h: 0.05 }); swing('leave'); act('wk', C + 0.2, C + 0.6, 'gather');
+      seg.push({ t0: C, t1: C + 0.33, a: arrive, b: [0.35, 0.85, -13.3], h: 0.05 }); swing(ev.shot === 'miss' ? 'miss' : 'leave'); act('wk', C + 0.2, C + 0.6, 'gather');
       seg.push({ t0: C + 0.33, t1: C + 1.4, carry: 'wk' }); tResolve = C + 0.6;
     }
   };
@@ -167,7 +180,7 @@ export function planPlay(ev, slots, next) {
       if (id === 'wk' || id === 'slip') {
         const hands = id === 'wk' ? [0.9, 0.75, -13.5] : [-2.0, 1.0, -14.4];
         seg.push({ t0: C, t1: C + 0.3, a: arrive, b: hands, h: 0.1 }, { t0: C + 0.3, t1: C + 3.5, carry: id });
-        swing('drive'); act(id, C + 0.08, C + 0.75, Math.random() < 0.5 ? 'dive' : 'catch', id === 'wk' ? 1 : -1); tResolve = C + 0.45; replay = 'striker';
+        swing('drive'); act(id, C + 0.08, C + 0.75, rnd() < 0.5 ? 'dive' : 'catch', id === 'wk' ? 1 : -1); tResolve = C + 0.45; replay = 'striker';
       } else {
         const from = BASE[id]; const off = R(1.5, 7.5); const ang = R(0, Math.PI * 2); const k = [from[0] + Math.cos(ang) * off, from[1] + Math.sin(ang) * off];
         const d = dist(S, k); const dur = 1.5 + d / 40;
@@ -187,7 +200,8 @@ export function planPlay(ev, slots, next) {
   // Umpire signals start when the result is clear (a no-ball is called at once).
   const sig = signals.map(([who, type, t]) => ({ who, type, t0: t ?? tResolve + 0.15, t1: tResolve + T.signal }));
   sig.forEach((s) => act(s.who, s.t0, s.t1, `signal-${s.type}`));
-  const tEnd = tResolve + T.signal;
+  // Quiet balls (no signal, no big moment) end sooner, so the 3D keeps pace with the live match.
+  const tEnd = tResolve + (sig.length || big ? T.signal : 0.8);
 
   // ---- Reset: everyone walks back to where the next ball needs them ----
   const targets = { bowler: [BOWLER_X, RUNUP_Z], umpB: UMPIRE_SPOTS.bowler, umpL: UMPIRE_SPOTS.leg, ...BASE };

@@ -4,8 +4,10 @@
 import { useSyncExternalStore } from 'react';
 
 let ui = {
-  loaded: false, running: false, speed: 1, overs: 5, camera: 'broadcast', night: true, muted: false, autoReplay: true, speech: false,
-  snap: null, lines: [], thisOver: [], popup: null, teams: [], over: false, hovered: null,
+  loaded: false, camera: 'broadcast', night: true, muted: true, autoReplay: true, speech: false, hovered: null,
+  // the video player: following the newest ball (live), or watching from ball `cursor` of `total`
+  live: true, paused: false, speed: 1, cursor: 0, total: 0, marks: [],
+  snap: null, popup: null, caption: null, field: {}, slots: {},
 };
 const listeners = new Set();
 export const store = {
@@ -17,7 +19,9 @@ export const store = {
 export const useUi = (pick) => useSyncExternalStore(store.subscribe, () => pick(ui));
 
 export const rt = {
-  sim: null,            // the match (engine state + free hit flag)
+  teams: {},            // both teams of the live match (names, colours, players)
+  endState: null,       // the live match as it is now
+  lang: 'en',
   play: null,           // the ball being animated (timeline from planPlay)
   ev: null,             // that ball's result
   t: 0,                 // seconds into the current ball, at 1x

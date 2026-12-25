@@ -70,9 +70,9 @@ export default function Scoreboard({ m, compact }) {
               : need !== null ? <>{state.teams[other.batting].name} made {other.runs}/{other.wickets}. <strong>{need} needed from {left} ball{left === 1 ? '' : 's'}</strong></>
                 : `${state.teams[state.toss.winner].name} won the toss and chose to ${state.toss.decision}`}
           </p>
-          <dl className="mt-3 grid grid-cols-3 gap-2" aria-hidden="true">
-            {[['Run rate', runRate(inn.runs, inn.legalBalls).toFixed(2)], need > 0 && left ? ['Rate needed', ((need * 6) / left).toFixed(2)] : ['Extras', Object.values(inn.extras).reduce((a, b) => a + b, 0)], ['Watching', m.viewers]].map(([k, v]) => (
-              <div key={k} className="rounded-2xl bg-white/[.06] ring-1 ring-white/10 px-3 py-2"><dt className="text-[11px] uppercase tracking-[.14em] text-chalk/60 leading-tight">{k}</dt><dd className="font-board text-3xl leading-none num mt-1">{v}</dd></div>))}
+          <dl className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2" aria-hidden="true">
+            {[['Run rate', runRate(inn.runs, inn.legalBalls).toFixed(2)], need > 0 && left ? ['Rate needed', ((need * 6) / left).toFixed(2)] : ['Extras', Object.values(inn.extras).reduce((a, b) => a + b, 0)], ['Watching', m.viewers], ['Fans', m.fans ?? 0]].map(([k, v]) => (
+              <div key={k} className="rounded-2xl bg-white/[.06] ring-1 ring-white/10 px-3 py-2"><dt className="text-[11px] uppercase tracking-[.1em] text-chalk/60 leading-tight whitespace-nowrap">{k}</dt><dd className="font-board text-3xl leading-none num mt-1">{v}</dd></div>))}
           </dl>
           <WinBar m={m} />
         </div>

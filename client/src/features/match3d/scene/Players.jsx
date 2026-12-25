@@ -36,7 +36,7 @@ export default function Players() {
       // Batters: the one at the striker's end takes stance and stands side-on.
       if (a.kind === 'batter') idle = near(x, z, STRIKER_SPOT, 1.2) ? -Math.PI / 2 : Math.PI;
       const moved = Math.hypot(x - s.x, z - s.z); const simDt = t - s.lastT;
-      if (simDt > 1e-5) s.speed = moved / simDt; else if (!store.get().running && !rt.step) s.speed *= 0.9;
+      if (simDt > 1e-5) s.speed = moved / simDt; else s.speed *= 0.9; // paused or between balls: settle into the idle pose
       s.phase += moved * 2.4;
       let want = s.yaw;
       if (s.speed > 0.8 && moved > 1e-4) want = Math.atan2(x - s.x, z - s.z);
@@ -53,11 +53,12 @@ export default function Players() {
 
   if (!snap) return null;
   const nameOf = (id) => (id === 'A' || id === 'B' ? slots?.[id] : id.startsWith('ump') ? 'Umpire' : field?.[id]);
-  const teamOf = (name) => Object.values(rt.sim?.state.teams || {}).find((tm) => tm.players.some((pl) => pl.name === name));
+  const pname = (pl) => (typeof pl === 'string' ? pl : pl.name);
+  const teamOf = (name) => Object.values(rt.teams || {}).find((tm) => tm.players.some((pl) => pname(pl) === name));
   return ACTORS.map((a) => {
     const name = nameOf(a.id) || ''; const team = teamOf(name);
     const colour = a.kind === 'batter' ? snap.bat.colour : snap.bowl.colour;
-    const number = team ? team.players.findIndex((pl) => pl.name === name) + 1 : 0;
+    const number = team ? team.players.findIndex((pl) => pname(pl) === name) + 1 : 0;
     const show = camera === 'top' || hovered === a.id;
     return (
       <Figure key={a.id} kind={a.kind} colour={colour} number={number} skin={a.id.length + number} rigRef={rigs[a.id]}

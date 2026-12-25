@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMatch } from './lib/useMatch.js';
 import { api, getToken, prefs, setToken } from './lib/api.js';
 import { pushOff, pushOn, pushPossible } from './lib/push.js';
@@ -13,6 +13,10 @@ import Status from './components/Status.jsx';
 import { LiveGraphs, Manhattan } from './components/LiveCharts.jsx';
 import { Admin, Login } from './components/Account.jsx';
 import { Skeleton, Tabs } from './components/ui.jsx';
+
+// The 3D view of the live match (three.js is big, so it loads in its own file).
+const Live3D = lazy(() => import('./features/match3d/Live3D.jsx'));
+const Stadium3D = ({ m, lang }) => <Suspense fallback={<div className="h-[56vh] lg:h-[min(68vh,640px)] lg:rounded-3xl bg-night ring-1 ring-line animate-pulse" />}><Live3D m={m} lang={lang} /></Suspense>;
 
 const LEFT = [{ id: 'live', label: 'Live' }, { id: 'card', label: 'Scorecard' }];
 const RIGHT = [{ id: 'predict', label: 'Predict' }, { id: 'chat', label: 'Chat' }, { id: 'ask', label: 'Ask' }];
@@ -57,7 +61,7 @@ export default function App() {
   const item = (label, fn) => <button type="button" className="block w-full text-left min-h-11 px-4 hover:bg-sunk" onClick={() => { setMenu(false); fn(); }}>{label}</button>;
   const needLogin = () => setOpen('login');
 
-  const panel = (id) => ({ live: wide ? <div className="space-y-4"><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} reactions={false} /></div> : <div className="space-y-4"><LiveGraphs m={m} /><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} /></div>, card: <Scorecard m={m} />, predict: <Predict m={m} user={user} needLogin={needLogin} />, chat: <Chat m={m} user={user} needLogin={needLogin} tall={wide} />, ask: <Ask lang={lang} /> }[id]);
+  const panel = (id) => ({ live: wide ? <div className="space-y-4"><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} reactions={false} /></div> : <div className="space-y-4"><LiveGraphs m={m} /><div className="-mx-4"><Stadium3D m={m} lang={lang} /></div><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} /></div>, card: <Scorecard m={m} />, predict: <Predict m={m} user={user} needLogin={needLogin} />, chat: <Chat m={m} user={user} needLogin={needLogin} tall={wide} />, ask: <Ask lang={lang} /> }[id]);
   const link = { live: m.delay ? `Live, ${m.delay} ms` : 'Live', loading: 'Loading', reconnecting: 'Reconnecting', offline: 'Offline', error: 'Not connected' }[m.status];
   const tabs = wide ? STADIUM : [...LEFT, ...RIGHT]; const main = wide && !STADIUM.some((t) => t.id === tab) ? 'live' : tab;
 
@@ -68,8 +72,7 @@ export default function App() {
         <a href="/" aria-label="Krikbuzz Live home page" className="flex items-center gap-2 min-h-11 shrink-0"><span aria-hidden="true" className="seam relative size-7 rounded-full" />
           <span className="font-board text-[1.4rem] sm:text-[1.7rem] leading-none font-semibold pt-1 tracking-wide whitespace-nowrap">KRIKBUZZ <span className="text-gradient">LIVE</span></span></a>
         <button type="button" onClick={() => setOpen('status')} className="min-h-9 px-2.5 sm:px-3 text-sm whitespace-nowrap flex items-center gap-2 num rounded-full bg-sunk border border-line hover:border-turf transition"><span aria-hidden="true" className={`live-dot ${m.status === 'live' ? '' : 'ok bg-willow!'}`} />{link}</button>
-        <a href="/3d" className="ml-auto min-h-9 px-2.5 sm:px-3 text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-sunk border border-line hover:border-turf transition" title="3D match simulator">3D<span className="hidden sm:inline"> simulator</span></a>
-        <div className="relative" ref={menuRef}>
+        <div className="ml-auto relative" ref={menuRef}>
           <button type="button" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)} className="min-h-11 px-3 sm:px-4 rounded-xl font-semibold bg-sunk border border-line hover:border-turf max-w-36 truncate transition">{user ? user.name : 'Menu'}</button>
           {menu && <div className="enter absolute right-0 top-12 z-50 w-60 rounded-2xl glass text-ink py-2 overflow-hidden">
             {!user && item('Log in or join', needLogin)}
@@ -90,6 +93,7 @@ export default function App() {
               <Scoreboard m={m} />
               <LiveGraphs m={m} className="h-full" />
             </div>
+            <Stadium3D m={m} lang={lang} />
             {m.lastResult && m.balls.length < 12 && <p className="text-[15px]"><strong>Last match:</strong> {m.lastResult.text}</p>}
             <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 items-start">
               <div>

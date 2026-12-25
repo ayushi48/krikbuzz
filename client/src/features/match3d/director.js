@@ -1,110 +1,172 @@
-// The director runs the match: it starts each ball, moves the clock every frame, and shows the result
-// (score, commentary, popup, crowd, sound) at the moment the animation makes it clear, not before.
-import { currentInnings } from '@engine/scoring.js';
-import { say } from '../../lib/speech.js';
+// The director plays the REAL live match in 3D, ball by ball, from the same ball records as the ball-by-ball feed.
+// It works like a video player: it follows the newest ball (LIVE), or plays from any earlier ball the fan picks
+// (back 10 s, replay, or the timeline), and catches up when asked to go live again.
+import { stopSpeaking } from '../../lib/speech.js';
 import * as audio from './audio/crowdAudio.js';
-import { POSITIONS, T } from './constants.js';
-import { commentaryLine, decisionText } from './engine/commentary.js';
+import { T } from './constants.js';
+import { commentatorLine, speakCall } from './engine/callouts.js';
+import { buildStates, decisionText, fieldFor, liveEvent, markOf, snapshot } from './engine/liveMatch.js';
 import { planPlay } from './engine/planPlay.js';
-import { createMatch, fieldingSide, lineups, playBall, snapshot } from './engine/simMatch.js';
 import { rt, store } from './store.js';
 
+export const BALL_SECONDS = 2.5;   // the live match bowls one ball every 2.5 s, so "10 seconds" is 4 balls
+const WAIT_FOR_AI_MS = 1500;       // a newly arrived ball waits this long for its AI commentary line
+
+const src = { balls: [], states: null, firstSeq: null, loop: null, arrived: new Map() };
+let cursor = 0;                    // the ball being played, or the next one to play
 let popupId = 0;
 const popup = (p) => (p ? { ...p, id: (popupId += 1) } : null);
+const total = () => src.balls.length;
 
-// The mark shown in the "this over" tracker: 1 • 4 W 6 wd 2
-export function markOf(ball) {
-  if (ball.wicket) return { m: 'W', tone: 'out' };
-  if (ball.extra?.type === 'wide') return { m: 'wd', tone: 'extra' };
-  if (ball.extra?.type === 'noball') return { m: ball.batRuns ? `${ball.batRuns}nb` : 'nb', tone: 'extra' };
-  if (ball.batRuns === 6 || ball.batRuns === 4) return { m: String(ball.batRuns), tone: ball.batRuns === 6 ? 'six' : 'four' };
-  return { m: ball.batRuns ? String(ball.batRuns) : '•', tone: 'plain' };
+// ---- Data from the live match (called by React whenever the match changes) ----
+export function setSource(balls, state, lang) {
+  if (!state) return;
+  rt.lang = lang || 'en'; rt.endState = state;
+  const newLoop = src.loop !== state.loop || (balls.length > 0 && src.firstSeq !== balls[0].seq) || balls.length < src.balls.length;
+  if (newLoop) {
+    src.balls = balls; src.loop = state.loop; src.firstSeq = balls[0]?.seq ?? null;
+    src.states = buildStates(balls, state, null); src.arrived.clear();
+    for (const b of balls) src.arrived.set(b.seq, 0); // already old: no need to wait for AI lines
+    seek(Math.max(0, balls.length - 1), { live: true });
+    return;
+  }
+  const now = performance.now();
+  for (const b of balls) if (!src.arrived.has(b.seq)) src.arrived.set(b.seq, now);
+  if (balls.length !== src.balls.length) src.states = buildStates(balls, state, src.states && { firstSeq: src.firstSeq, states: src.states });
+  src.balls = balls; // also picks up AI commentary that replaced a quick line
+  store.set({ total: balls.length, marks: timelineMarks() });
+  if (!rt.play && cursor >= balls.length) store.set({ snap: snapshot(state) });
 }
 
-function openers() {
-  const inn = currentInnings(rt.sim.state);
-  rt.slots = { A: inn.batters[inn.striker].name, B: inn.batters[inn.nonStriker].name };
+const stateAt = (i) => (src.states ? src.states[Math.min(i, src.states.length - 1)] : rt.endState);
+
+// Coloured ticks on the timeline: wickets, sixes, fours, and where the second innings starts.
+function timelineMarks() {
+  const out = [];
+  src.balls.forEach((b, i) => {
+    const tone = markOf(b);
+    if (tone === 'out' || tone === 'six' || tone === 'four') out.push({ i, tone, label: `${b.overText} ${tone === 'out' ? 'WICKET' : tone.toUpperCase()}` });
+    if (i && b.innings !== src.balls[i - 1].innings) out.push({ i, tone: 'innings', label: 'Second innings' });
+  });
+  return out;
 }
 
-export function newGame(overs = store.get().overs) {
-  rt.sim = createMatch(overs); rt.play = null; rt.ev = null; rt.t = 0; rt.committed = false; rt.step = false; rt.slow = 1; rt.camOverride = null;
-  openers(); rt.field = fieldingSide(rt.sim.state, null); rt.scoreTick += 1; rt.lastWord = '';
-  store.set({ overs, running: false, over: false, snap: snapshot(rt.sim), lines: [], thisOver: [], teams: lineups(rt.sim),
-    popup: popup({ text: 'TOSS', sub: snapshot(rt.sim).toss, tone: 'nb' }), field: rt.field, slots: { ...rt.slots } });
-}
-
-function startBall() {
-  const ev = playBall(rt.sim);
-  const inn = currentInnings(rt.sim.state);
-  const same = inn.number === ev.inningsNumber && !rt.sim.state.result && !inn.done;
-  const next = same ? { striker: inn.batters[inn.striker]?.name, non: inn.batters[inn.nonStriker]?.name } : { striker: null, non: null };
-  rt.ev = ev; rt.next = next; rt.field = ev.field; rt.play = planPlay(ev, rt.slots, next);
+// ---- Playing one ball ----
+function startBall(i) {
+  const ev = liveEvent(src.balls, src.states, i);
+  // The two batter figures keep their names; if they do not match this ball (after a jump), they are renamed.
+  const names = [ev.striker, ev.nonStriker];
+  if (!(names.includes(rt.slots.A) && names.includes(rt.slots.B))) rt.slots = { A: ev.striker, B: ev.nonStriker };
+  rt.ev = ev; rt.next = ev.next; rt.field = ev.field; rt.teams = src.states[i].teams;
+  rt.play = planPlay(ev, rt.slots, ev.next); rt.planText = ev.text;
   rt.t = 0; rt.committed = false; rt.hitDone = false;
-  store.set({ field: ev.field, slots: { ...rt.slots } });
+  store.set({ field: ev.field, slots: { ...rt.slots }, snap: snapshot(src.states[i]), cursor: i }); // the last caption stays until this ball's result
 }
 
 function commit() {
-  const ev = rt.ev; const ui = store.get(); rt.committed = true;
-  const label = POSITIONS.find((p) => p.id === (ev.catcher || ev.runOutBy))?.label;
-  const text = commentaryLine(ev, label); const mark = markOf(ev.ball); const big = decisionText(ev);
-  const thisOver = ev.startsOver ? [mark] : [...ui.thisOver, mark];
-  // Crowd and sound: a six or a wicket brings the stands to their feet.
-  if (ev.kind === '6') { rt.excite = 1; rt.waveAt = rt.clock; rt.fireworksAt = rt.clock; rt.fireworksKind = 'six'; audio.cheer(1); }
-  else if (ev.kind === 'wicket') { rt.excite = 1; rt.fireworksAt = rt.clock; rt.fireworksKind = 'wicket'; audio.cheer(0.9); if (Math.random() < 0.5) rt.waveAt = rt.clock; }
-  else if (ev.kind === '4') { rt.excite = 0.8; if (Math.random() < 0.35) rt.waveAt = rt.clock; audio.cheer(0.75); }
+  const ev = rt.ev; const ball = src.balls[cursor] || ev.ball; const ui = store.get(); rt.committed = true;
+  const big = decisionText(ev);
+  if (ev.kind === '6' && !ev.extraKind) { rt.excite = 1; rt.waveAt = rt.clock; rt.fireworksAt = rt.clock; rt.fireworksKind = 'six'; audio.cheer(1); }
+  else if (ev.kind === 'wicket') { rt.excite = 1; rt.fireworksAt = rt.clock; rt.fireworksKind = 'wicket'; audio.cheer(0.9); if (ball.seq % 2) rt.waveAt = rt.clock; }
+  else if (ev.kind === '4') { rt.excite = 0.8; if (ball.seq % 3 === 0) rt.waveAt = rt.clock; audio.cheer(0.75); }
   else if (ev.kind === 'noball') { rt.excite = Math.max(rt.excite, 0.4); audio.cheer(0.4); }
   else if (['1', '2', '3'].includes(ev.kind)) { rt.excite = Math.max(rt.excite, 0.15); audio.cheer(0.22); }
-  else if (ev.kind === 'dot' && Math.random() < 0.3) audio.groan();
-  if (ui.speech) say(text, 'en');
+  else if (ev.kind === 'dot' && ball.seq % 3 === 0) audio.groan();
+  // The commentator voice speaks only the moments worth hearing (boundaries, wickets, milestones, end of over).
+  if (ui.speech) { const line = commentatorLine(ball, rt.lang); if (line) speakCall(line, rt.lang); }
   rt.lastWord = big?.text || ''; rt.scoreTick += 1;
-  store.set({ snap: snapshot(rt.sim), teams: lineups(rt.sim), thisOver, popup: big ? popup(big) : ui.popup,
-    lines: [{ id: ev.ball.seq, text, tone: mark.tone }, ...ui.lines].slice(0, 120) });
+  const text = ball.commentary?.[rt.lang] || ball.commentary?.en || '';
+  store.set({ snap: snapshot(stateAt(cursor + 1)), popup: big ? popup(big) : ui.popup,
+    caption: { seq: ball.seq, over: ball.overText, who: `${ball.bowler} to ${ball.batter}`, text, tone: markOf(ball) } });
 }
 
 function finishBall() {
-  const ev = rt.ev; const st = rt.sim.state; const inn = currentInnings(st);
-  rt.play = null; rt.step = false; rt.slow = 1; rt.camOverride = null;
-  if (ev.ball.endOfInnings) {
+  const ev = rt.ev; const ball = ev.ball;
+  rt.play = null; rt.slow = 1; rt.camOverride = null;
+  if (ball.endOfInnings) {
+    const st = stateAt(cursor + 1);
     if (st.result) {
       rt.excite = 1; rt.waveAt = rt.clock; rt.fireworksAt = rt.clock; rt.fireworksKind = 'six'; audio.cheer(1);
-      store.set({ over: true, running: false, popup: popup({ text: 'MATCH OVER', sub: st.result.text, tone: 'six' }) });
-    } else {
-      openers(); rt.field = fieldingSide(st, null);
-      store.set({ thisOver: [], field: rt.field, slots: { ...rt.slots }, snap: snapshot(rt.sim),
-        popup: popup({ text: 'INNINGS BREAK', sub: `${st.teams[inn.batting].name} need ${inn.target} to win`, tone: 'nb' }) });
+      store.set({ popup: popup({ text: 'MATCH OVER', sub: st.result.text, tone: 'six' }) });
+    } else if (st.innings[1]) {
+      const inn = st.innings[1];
+      store.set({ popup: popup({ text: 'INNINGS BREAK', sub: `${st.teams[inn.batting].name} need ${inn.target} to win`, tone: 'nb' }) });
     }
-    return;
+  } else if (ball.wicket && ev.next.striker) {
+    // The out batter's figure becomes the new batter.
+    const outSlot = rt.slots.A === ball.wicket.player ? 'A' : 'B'; const other = rt.slots[outSlot === 'A' ? 'B' : 'A'];
+    rt.slots[outSlot] = ev.next.striker === other ? ev.next.non : ev.next.striker;
   }
-  // After a wicket the out batter's figure becomes the new batter.
-  if (ev.ball.wicket && rt.next.striker) {
-    const outSlot = rt.slots.A === ev.ball.wicket.player ? 'A' : 'B'; const other = rt.slots[outSlot === 'A' ? 'B' : 'A'];
-    rt.slots[outSlot] = rt.next.striker === other ? rt.next.non : rt.next.striker;
-  }
-  store.set({ slots: { ...rt.slots } });
+  cursor += 1;
+  store.set({ slots: { ...rt.slots }, cursor, ...(cursor >= total() ? { live: true } : {}) });
 }
 
-// Called every frame by the scene.
+// ---- Called every frame by the scene ----
 export function tick(dt) {
   const ui = store.get(); rt.clock += dt;
   rt.excite = Math.max(0, rt.excite - dt * 0.22);
-  if (!rt.sim || ui.over || !(ui.running || rt.step)) return;
-  if (!rt.play) startBall();
+  if (!src.states || !total() || ui.paused) return;
+  if (!rt.play) {
+    if (cursor >= total()) return; // waiting for the next live ball
+    const b = src.balls[cursor];
+    // Live: give the AI commentary a moment to arrive, so the 3D shot can follow what it says.
+    const fresh = performance.now() - (src.arrived.get(b.seq) || 0) < WAIT_FOR_AI_MS;
+    if (ui.live && cursor === total() - 1 && fresh && b.commentarySource !== 'ai-live') return;
+    startBall(cursor);
+  }
+  // Re-plan if a better (AI) line arrived before the bat met the ball: same delivery, the shot follows the new words.
+  const b = src.balls[cursor];
+  if (b && !rt.hitDone && rt.t < T.contact - 0.35 && (b.commentary?.en || '') !== rt.planText) {
+    const ev = liveEvent(src.balls, src.states, cursor); rt.ev = ev; rt.play = planPlay(ev, rt.slots, ev.next); rt.planText = ev.text;
+  }
   const p = rt.play;
+  // Speed: the chosen speed when watching from the past. Live: fast enough to fit one ball into 2.5 s,
+  // and faster still when more than one ball is waiting.
+  let speed = ui.speed;
+  if (ui.live) { const waiting = total() - 1 - cursor; speed = Math.max(1, p.end / (BALL_SECONDS - 0.1)) * (1 + Math.max(0, waiting) * 0.6); }
   const slowNow = ui.autoReplay && p.slowmo && rt.t >= p.slowmo[0] && rt.t <= p.slowmo[1];
   rt.slow += ((slowNow ? 0.35 : 1) - rt.slow) * Math.min(1, dt * 10);
   rt.camOverride = ui.autoReplay && p.slowmo && rt.t >= p.slowmo[0] && rt.t <= p.tEnd - 0.6 ? (p.follow ? 'follow' : 'replay') : null;
-  rt.t += dt * ui.speed * rt.slow;
+  rt.t += dt * speed * rt.slow;
   if (!rt.hitDone && rt.t >= T.contact) {
     rt.hitDone = true; const k = rt.ev.kind;
-    if (!['wide'].includes(k) && rt.ev.wicketType !== 'bowled' && rt.ev.wicketType !== 'lbw' && rt.ev.wicketType !== 'stumped') audio.batHit(k === '6' || k === '4' ? 1.2 : 0.7);
+    if (k !== 'wide' && !rt.ev.extraKind && !['bowled', 'lbw', 'stumped'].includes(rt.ev.wicketType)) audio.batHit(k === '6' || k === '4' ? 1.2 : 0.7);
   }
   if (!rt.committed && rt.t >= p.tResolve) commit();
   if (rt.t >= p.end) finishBall();
 }
 
-// ---- Buttons ----
-export function start() { const ui = store.get(); audio.initAudio(ui.muted); if (ui.over || !rt.sim) newGame(ui.overs); store.set({ running: true, popup: null }); }
-export function pause() { store.set({ running: false }); }
-export function nextBall() { const ui = store.get(); audio.initAudio(ui.muted); if (ui.over) newGame(ui.overs); store.set({ running: false }); rt.step = true; }
-export function setOvers(overs) { newGame(overs); }
+// ---- The video-player buttons ----
+export function seek(i, { live = false } = {}) {
+  if (!total()) { store.set({ live: true, cursor: 0, total: 0, snap: rt.endState ? snapshot(rt.endState) : null }); return; }
+  cursor = Math.max(0, Math.min(total() - 1, Math.round(i)));
+  rt.play = null; rt.slow = 1; rt.camOverride = null; rt.committed = false;
+  const st = stateAt(cursor); const b = src.balls[cursor];
+  rt.slots = { A: b.batter, B: b.nonStriker }; rt.field = fieldFor(st, b); rt.teams = st.teams; rt.scoreTick += 1; rt.lastWord = '';
+  store.set({ live, cursor, total: total(), marks: timelineMarks(), snap: snapshot(st), popup: null, caption: null,
+    field: rt.field, slots: { ...rt.slots } });
+}
+const isLiveEdge = (i) => i >= total() - 1;
+export const back10 = () => seek(cursor - 10 / BALL_SECONDS);
+export const forward10 = () => { const i = cursor + 10 / BALL_SECONDS; seek(i, { live: isLiveEdge(i) }); };
+export const replayLast = () => seek(rt.play ? cursor : cursor - 1);
+export const goLive = () => { seek(total() - 1, { live: true }); store.set({ paused: false }); };
+export const scrubTo = (i) => seek(i, { live: isLiveEdge(i) });
+export function togglePause() {
+  const ui = store.get();
+  // Pausing while live means falling behind live, like a video stream.
+  store.set({ paused: !ui.paused, live: ui.paused ? ui.live : false });
+}
 export function setMuted(m) { audio.setMuted(m); store.set({ muted: m }); }
+export function setSpeech(on) {
+  if (!on) stopSpeaking();
+  store.set({ speech: on });
+  if (on) window.dispatchEvent(new CustomEvent('krikbuzz:voice', { detail: '3d' })); // the feed's read-aloud steps aside
+}
+export const unlockAudio = () => audio.initAudio(store.get().muted);
+
+// "Inns 1 · 3.2" for a point on the timeline.
+export function ballLabel(i) {
+  const b = src.balls[Math.max(0, Math.min(total() - 1, i))];
+  return b ? `Inns ${b.innings} · ${b.overText}` : '';
+}
