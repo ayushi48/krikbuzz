@@ -36,6 +36,27 @@ Two servers with Redis, in one command: `docker compose up --build`, then open p
 3. Put the client ID in `GOOGLE_CLIENT_ID` and restart. No client secret is needed.
 4. Publish the app (Audience page), so people other than your test users can sign in.
 
+## Live Match Centre (/matches)
+
+A second part of the site, next to the real live match on `/live`. It runs 20 demo matches in your browser:
+12 international, 8 domestic, in Test, ODI, T20, T10 and the 100-ball format. Every player, stadium, league and
+sponsor is made up, and every logo is drawn in code as SVG.
+
+| Page | What it shows |
+|---|---|
+| `/matches` | Live ticker, match cards (live score, countdown or result), filters, search, matches grouped by day |
+| `/match/:id` | The 3D stadium with a TV look, slow-motion replays, highlights, and tabs for commentary, scorecard, squads, graphs and match info |
+| `/stats` | Stats Corner: podium, sortable table, 18 categories, filters, shuffle button |
+| `/points` | Points tables (P, W, L, NR, Pts, NRR) that update when a match ends |
+| `/series` | Every series, its title sponsor, its matches and its table |
+
+- **Rules:** the engine (`client/src/centre/engine/matchEngine.js`) covers wides, no-balls, free hits, strike changes, bowler limits, powerplays, chases, super overs, Test follow-on and draws, and a rare rain delay with a revised target.
+- **Pace:** one ball every 8 s. You can raise this with **Demo speed** in the header. **Restart All Matches** starts everything again.
+- **3D view:** while you watch, the 3D view asks for each next ball, so the picture, score bar and commentary always match.
+- **Saving:** matches are saved in localStorage and pick up where they were after a reload.
+
+Folders: `client/src/centre/{data,engine,store,pages,components,three}`. The 3D stadium in `client/src/features/match3d` is shared with `/live`.
+
 ## Tests
 
 ```bash

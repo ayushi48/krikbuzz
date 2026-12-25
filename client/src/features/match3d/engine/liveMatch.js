@@ -76,22 +76,24 @@ export function liveEvent(balls, states, i) {
   const text = ball.commentary?.en || '';
   return { ball, kind, wicketType: w?.type || null, catcher, runOutBy, field, extraKind: ex === 'bye' || ex === 'legbye' ? ex : null,
     striker: ball.batter, nonStriker: ball.nonStriker, bowler: ball.bowler, startsOver: ball.startsOver, inningsNumber: ball.innings,
-    next, seed: ball.seq * 7919 + ball.loop * 104729, ...hintsFrom(text), text };
+    next, seed: ball.seq * 7919 + (ball.loop || 0) * 104729, ...hintsFrom(text),
+    ...(ball.dir != null ? { dir: ball.dir } : {}), ...(ball.shot ? { shot: ball.shot } : {}), text };
 }
 
 // What the score bar and the stadium screen show.
 export function snapshot(s) {
   const inn = currentInnings(s); const bat = s.teams[inn.batting]; const bowl = s.teams[inn.bowling];
-  const left = s.overs * 6 - inn.legalBalls; const need = inn.target ? Math.max(0, inn.target - inn.runs) : null;
+  const bpo = s.bpo || 6; const left = (inn.maxBalls ?? s.overs * bpo) - inn.legalBalls; const need = inn.target ? Math.max(0, inn.target - inn.runs) : null;
   const bowler = inn.bowlers.find((b) => b.name === inn.bowler);
   return {
     innings: inn.number, overs: s.overs, venue: s.venue,
-    bat: { id: bat.id, name: bat.name, colour: bat.colour }, bowl: { id: bowl.id, name: bowl.name, colour: bowl.colour },
+    bat: { id: bat.id, code: bat.code || bat.id, name: bat.name, colour: bat.colour, shirt: bat.shirt, pants: bat.pants, trim: bat.trim },
+    bowl: { id: bowl.id, code: bowl.code || bowl.id, name: bowl.name, colour: bowl.colour, shirt: bowl.shirt, pants: bowl.pants, trim: bowl.trim }, bpo,
     runs: inn.runs, wickets: inn.wickets, legalBalls: inn.legalBalls, target: inn.target, need, left,
-    crr: inn.legalBalls ? (inn.runs * 6) / inn.legalBalls : 0, rrr: need !== null && left > 0 ? (need * 6) / left : null,
+    crr: inn.legalBalls ? (inn.runs * 6) / inn.legalBalls : 0, rrr: need !== null && left > 0 ? (need * 6) / left : null, overRuns: inn.overRuns,
     batters: inn.done ? [] : [inn.striker, inn.nonStriker].map((k, i) => inn.batters[k] && { name: inn.batters[k].name, runs: inn.batters[k].runs, balls: inn.batters[k].balls, onStrike: i === 0 }).filter(Boolean),
     bowler: bowler ? { name: bowler.name, balls: bowler.balls, runs: bowler.runs, wickets: bowler.wickets } : null,
-    freeHit: false, result: s.result?.text || null,
+    freeHit: !!inn.freeHit, result: s.result?.text || null, format: s.format || null, day: s.day || null,
   };
 }
 

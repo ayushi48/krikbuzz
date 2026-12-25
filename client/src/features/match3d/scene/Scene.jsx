@@ -17,7 +17,8 @@ function Controller() { useFrame((_, dt) => tick(Math.min(dt, 0.1))); return nul
 // Above the sight screen behind the striker (in the gap of the stands), facing the broadcast camera.
 const SCREEN = { position: [0, 22, -92], rotationY: 0 };
 
-export default function Scene() {
+// Match Centre: Screen = its own big screen (score, ads, live replay picture), ads / logo = sponsors around the ground.
+export default function Scene({ Screen = ScoreScreen, ads = null, logo = null }) {
   return (
     <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }}
       camera={{ position: [0.6, 12, 48], fov: 13, near: 0.3, far: 1400 }}
@@ -25,8 +26,8 @@ export default function Scene() {
       aria-label="3D cricket stadium">
       <Controller />
       <Environment />
-      <Stadium />
-      <ScoreScreen {...SCREEN} />
+      <Stadium ads={ads} logo={logo} />
+      <Screen {...SCREEN} />
       <Crowd />
       <Stumps />
       <Players />

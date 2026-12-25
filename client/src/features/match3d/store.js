@@ -8,6 +8,7 @@ let ui = {
   // the video player: following the newest ball (live), or watching from ball `cursor` of `total`
   live: true, paused: false, speed: 1, cursor: 0, total: 0, marks: [],
   snap: null, popup: null, caption: null, field: {}, slots: {},
+  replay: null, ad: null, clip: null, bumper: null, milestone: null, wipe: 0,
   shown: null, // { seq, state }: the newest ball the 3D has shown, so the feed can reveal it at the same moment
 };
 const listeners = new Set();
@@ -36,4 +37,6 @@ export const rt = {
   slow: 1,              // 0.35 during a slow-motion moment
   camOverride: null,    // 'follow' / 'replay' while a big moment plays
   scoreTick: 0,         // bumps when the stadium screen must redraw
+  replaying: false, pending: [], holdUntil: 0, ad: null, clips: null, // feed mode: replays, ad breaks, highlight clips
+  sponsors: null,       // feed mode: the made-up sponsors shown around the ground
 };

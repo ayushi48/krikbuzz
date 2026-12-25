@@ -59,3 +59,36 @@ export function numberTexture(n, colour) {
   });
   numberCache.set(key, t); return t;
 }
+
+// Match Centre: one long strip with every sponsor (bright LED colours), scrolled round the ground by AdBoards.
+// ads = [{ name, bg, fg }]
+export const ledStripTexture = (ads) => {
+  const tex = canvasTexture(256 * ads.length, 48, (g, w, h) => {
+    ads.forEach((a, i) => {
+      const x = i * 256; g.fillStyle = a.bg; g.fillRect(x, 0, 256, h);
+      g.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < h; y += 3) g.fillRect(x, y, 256, 1); // LED rows
+      g.fillStyle = a.fg; g.font = 'bold 34px Teko, Hind, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(a.name.toUpperCase(), x + 128, h / 2 + 2);
+    });
+  });
+  tex.wrapS = THREE.RepeatWrapping; return tex;
+};
+
+// A sponsor name in white paint (grass) or the sponsor's colours (sight screen). logo = { name, bg, fg }
+export const paintedLogoTexture = (logo, solid = false) => canvasTexture(512, 160, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  if (solid) { g.fillStyle = logo.bg; g.beginPath(); g.roundRect(8, 20, w - 16, h - 40, 24); g.fill(); }
+  g.fillStyle = solid ? logo.fg : 'rgba(255,255,255,0.92)'; g.font = 'bold 96px Teko, Hind, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(logo.name.toUpperCase(), w / 2, h / 2 + 6);
+});
+
+// The chest badge on a shirt: sponsor name on a small panel.
+const badgeCache = new Map();
+export function badgeTexture(logo) {
+  const key = logo.name; if (badgeCache.has(key)) return badgeCache.get(key);
+  const t = canvasTexture(160, 64, (g, w, h) => {
+    g.fillStyle = logo.bg; g.fillRect(0, 0, w, h); g.fillStyle = logo.fg; g.font = 'bold 40px Teko, Hind, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(logo.name.toUpperCase(), w / 2, h / 2 + 3);
+  });
+  badgeCache.set(key, t); return t;
+}

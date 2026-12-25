@@ -1,10 +1,11 @@
 // The ground and the bowl around it: grass with mowing stripes, pitch and creases, rope, 30-yard circle,
 // advertising boards, sight screens, tiered stands with roofs, and the four floodlight towers.
+import { useFrame } from '@react-three/fiber';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { GROUND_R, HALF_PITCH, ROPE_R, STAND_H, STAND_R0, STAND_R1 } from '../constants.js';
 import { useUi } from '../store.js';
-import { adTextures, glowTexture, grassTexture, lampTexture, pitchTexture } from './textures.js';
+import { adTextures, glowTexture, grassTexture, lampTexture, ledStripTexture, paintedLogoTexture, pitchTexture } from './textures.js';
 
 // The two gaps in the stands are behind the bowler's arm at each end, where the sight screens stand.
 export const GAP = 0.2;
@@ -39,14 +40,31 @@ function Ground() {
 }
 
 // Advertising boards just outside the rope, all facing the middle.
-function AdBoards() {
-  const tex = useMemo(() => adTextures(), []); const r = ROPE_R + 2.6; const n = 60;
-  const mats = useMemo(() => tex.map((t) => new THREE.MeshBasicMaterial({ map: t, toneMapped: false })), [tex]);
+// With `ads` (the Match Centre's sponsors) they are LED boards: one long strip of logos scrolls round the ground.
+function AdBoards({ ads }) {
+  const r = ROPE_R + 2.6; const n = 60;
   const geo = useMemo(() => new THREE.BoxGeometry((2 * Math.PI * r) / n - 0.15, 0.9, 0.12), [r]);
+  const { mats, textures } = useMemo(() => {
+    if (!ads?.length) { const tex = adTextures(); return { mats: tex.map((t) => new THREE.MeshBasicMaterial({ map: t, toneMapped: false })), textures: [] }; }
+    const strip = ledStripTexture(ads); const k = ads.length; const out = [];
+    for (let i = 0; i < k; i += 1) { const t = strip.clone(); t.repeat.set(1 / k, 1); t.offset.x = i / k; t.needsUpdate = true; out.push(t); }
+    return { mats: out.map((t) => new THREE.MeshBasicMaterial({ map: t, toneMapped: false })), textures: out };
+  }, [ads]);
+  useFrame((_, dt) => { for (const t of textures) t.offset.x = (t.offset.x + dt * 0.035) % 1; });
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
     return <mesh key={i} geometry={geo} material={mats[i % mats.length]} position={[Math.sin(a) * r, 0.45, Math.cos(a) * r]} rotation={[0, a + Math.PI, 0]} />;
   });
+}
+
+// A sponsor's name painted on the grass either side of the pitch, readable from the broadcast camera.
+function GrassLogo({ logo }) {
+  const tex = useMemo(() => (logo ? paintedLogoTexture(logo) : null), [logo]);
+  if (!tex) return null;
+  return [-1, 1].map((sx) => (
+    <mesh key={sx} rotation={flat} position={[sx * 4.7, 0.022, 0]}>
+      <planeGeometry args={[4.4, 1.4]} /><meshBasicMaterial map={tex} transparent opacity={0.6} depthWrite={false} />
+    </mesh>));
 }
 
 // Tiered stands: a stepped profile spun around the ground, in two halves either side of the sight screens.
@@ -84,11 +102,13 @@ function Stands() {
 }
 
 // Sight screens behind each end, in the gaps of the stands.
-function SightScreens() {
+function SightScreens({ logo }) {
   const r = STAND_R0 - 1; const w = 2 * r * Math.sin(GAP) - 1;
+  const tex = useMemo(() => (logo ? paintedLogoTexture(logo, true) : null), [logo]);
   return [0, Math.PI].map((a) => (
     <group key={a} position={[Math.sin(a) * r, 0, Math.cos(a) * r]} rotation={[0, a + Math.PI, 0]}>
       <mesh position={[0, 5, 0]}><boxGeometry args={[w, 10, 0.4]} /><meshStandardMaterial color="#f2f4f8" roughness={0.8} /></mesh>
+      {tex && <mesh position={[0, 8.6, 0.22]}><planeGeometry args={[w * 0.6, 1.9]} /><meshBasicMaterial map={tex} transparent toneMapped={false} /></mesh>}
       <mesh position={[0, 10.4, -0.1]}><boxGeometry args={[w + 0.6, 0.8, 0.6]} /><meshStandardMaterial color="#2a3142" /></mesh>
     </group>));
 }
@@ -112,10 +132,10 @@ function Floodlights() {
   });
 }
 
-export default function Stadium() {
+export default function Stadium({ ads, logo }) {
   return (
     <group>
-      <Ground /><AdBoards /><Stands /><SightScreens /><Floodlights />
+      <Ground /><AdBoards ads={ads} /><GrassLogo logo={logo} /><Stands /><SightScreens logo={logo} /><Floodlights />
       {/* the land outside the stadium */}
       <mesh rotation={flat} position={[0, -0.05, 0]}><circleGeometry args={[420, 48]} /><meshStandardMaterial color="#1d2a22" roughness={1} /></mesh>
     </group>);

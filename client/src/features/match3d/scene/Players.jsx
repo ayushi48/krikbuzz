@@ -57,11 +57,12 @@ export default function Players() {
   const teamOf = (name) => Object.values(rt.teams || {}).find((tm) => tm.players.some((pl) => pname(pl) === name));
   return ACTORS.map((a) => {
     const name = nameOf(a.id) || ''; const team = teamOf(name);
-    const colour = a.kind === 'batter' ? snap.bat.colour : snap.bowl.colour;
+    const kit = a.kind === 'batter' ? snap.bat : snap.bowl; const colour = kit.shirt || kit.colour;
+    const badge = rt.sponsorBadges?.[kit.id] || null;
     const number = team ? team.players.findIndex((pl) => pname(pl) === name) + 1 : 0;
     const show = camera === 'top' || hovered === a.id;
     return (
-      <Figure key={a.id} kind={a.kind} colour={colour} number={number} skin={a.id.length + number} rigRef={rigs[a.id]}
+      <Figure key={a.id} kind={a.kind} colour={colour} pants={kit.pants} trim={kit.trim} badge={badge} number={number} skin={a.id.length + number} rigRef={rigs[a.id]}
         onOver={(e) => { e.stopPropagation(); store.set({ hovered: a.id }); }} onOut={() => store.get().hovered === a.id && store.set({ hovered: null })}>
         {show && (
           <Html position={[0, 2.25, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>

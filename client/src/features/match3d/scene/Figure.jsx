@@ -12,7 +12,7 @@ const G = {
   blade: new THREE.BoxGeometry(0.11, 0.58, 0.045), handle: new THREE.CylinderGeometry(0.018, 0.018, 0.3, 6),
   helmet: new THREE.SphereGeometry(0.155, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), grille: new THREE.BoxGeometry(0.2, 0.13, 0.02),
   brim: new THREE.CylinderGeometry(0.25, 0.25, 0.015, 16), cap: new THREE.CylinderGeometry(0.13, 0.145, 0.1, 12), back: new THREE.PlaneGeometry(0.24, 0.24),
-  belt: new THREE.BoxGeometry(0.45, 0.08, 0.26),
+  belt: new THREE.BoxGeometry(0.45, 0.08, 0.26), chest: new THREE.PlaneGeometry(0.3, 0.12),
 };
 const M = { skin: ['#8d5a3b', '#a8714a', '#6e4429', '#c58c5e'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })),
   white: new THREE.MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.7 }), black: new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.8 }),
@@ -24,10 +24,12 @@ const M = { skin: ['#8d5a3b', '#a8714a', '#6e4429', '#c58c5e'].map((c) => new TH
  * kind: 'fielder' | 'keeper' | 'bowler' | 'batter' | 'umpire'
  * rigRef receives { root, body, torso, legL, legR, armL, armR } for the animation loop.
  */
-export default function Figure({ kind, colour, number = 0, skin = 0, rigRef, onOver, onOut, children }) {
+export default function Figure({ kind, colour, pants, trim, badge, number = 0, skin = 0, rigRef, onOver, onOut, children }) {
   const shirt = useMemo(() => new THREE.MeshStandardMaterial({ color: kind === 'umpire' ? '#f4f4f0' : colour, roughness: 0.75 }), [kind, colour]);
-  const trousers = useMemo(() => (kind === 'umpire' ? M.black : new THREE.MeshStandardMaterial({ color: new THREE.Color(colour).multiplyScalar(0.55), roughness: 0.8 })), [kind, colour]);
-  const back = useMemo(() => (kind === 'umpire' ? null : new THREE.MeshBasicMaterial({ map: numberTexture(number, colour) })), [kind, number, colour]);
+  const trousers = useMemo(() => (kind === 'umpire' ? M.black : new THREE.MeshStandardMaterial({ color: pants || new THREE.Color(colour).multiplyScalar(0.55), roughness: 0.8 })), [kind, colour, pants]);
+  const back = useMemo(() => (kind === 'umpire' ? null : new THREE.MeshBasicMaterial({ map: numberTexture(number, trim || colour) })), [kind, number, colour, trim]);
+  // The shirt sponsor on the chest (Match Centre only): a small canvas badge.
+  const chest = useMemo(() => (kind === 'umpire' || !badge ? null : new THREE.MeshBasicMaterial({ map: badge, toneMapped: false })), [kind, badge]);
   const skinMat = M.skin[skin % M.skin.length]; const padded = kind === 'batter' || kind === 'keeper';
   const set = (name) => (el) => { if (el && rigRef) rigRef[name] = el; };
 
@@ -56,6 +58,7 @@ export default function Figure({ kind, colour, number = 0, skin = 0, rigRef, onO
           <mesh geometry={G.belt} material={trousers} position={[0, 0.02, 0]} />
           <mesh geometry={G.torso} material={shirt} position={[0, 0.32, 0]} castShadow />
           {back && <mesh geometry={G.back} material={back} position={[0, 0.36, -0.128]} rotation={[0, Math.PI, 0]} />}
+          {chest && <mesh geometry={G.chest} material={chest} position={[0, 0.4, 0.128]} />}
           <group position={[0, 0.76, 0]}>
             <mesh geometry={G.head} material={skinMat} castShadow />
             {kind === 'batter' && <><mesh geometry={G.helmet} material={M.helmet} position={[0, 0.02, -0.01]} /><mesh geometry={G.grille} material={M.grille} position={[0, -0.04, 0.14]} /></>}
