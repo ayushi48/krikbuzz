@@ -20,7 +20,7 @@ const SCREEN = { position: [0, 22, -92], rotationY: 0 };
 export default function Scene() {
   return (
     <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: 'high-performance' }}
-      camera={{ position: [1.5, 10.5, 37], fov: 45, near: 0.3, far: 1400 }}
+      camera={{ position: [0.6, 12, 48], fov: 13, near: 0.3, far: 1400 }}
       onCreated={() => store.set({ loaded: true })} onPointerMissed={() => store.set({ hovered: null })}
       aria-label="3D cricket stadium">
       <Controller />

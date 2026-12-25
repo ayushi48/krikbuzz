@@ -5,7 +5,10 @@ import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { rt, useUi } from '../store.js';
 
-const BROADCAST = { pos: new THREE.Vector3(1.5, 10.5, 37), look: new THREE.Vector3(0, 0.8, -6) };
+// Like a TV broadcast: high and far behind the bowler with a long zoom lens, so both ends of the pitch
+// fill the frame and the players look big.
+const BROADCAST = { pos: new THREE.Vector3(0.6, 12, 48), look: new THREE.Vector3(0, 0.9, 3), fov: 13 };
+const WIDE_FOV = 45;
 const SHOTS = {
   broadcast: BROADCAST,
   top: { pos: new THREE.Vector3(0, 170, 2), look: new THREE.Vector3(0, 0, 0) },
@@ -21,7 +24,7 @@ export default function CameraRig() {
   const ball = useMemo(() => new THREE.Vector3(), []); const tmp = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, dt) => {
-    if (mode === 'free') return; // OrbitControls has the camera
+    if (mode === 'free') { if (camera.fov !== WIDE_FOV) { camera.fov = WIDE_FOV; camera.updateProjectionMatrix(); } return; } // OrbitControls has the camera
     let shot = mode;
     if (rt.camOverride && mode !== 'top') shot = rt.camOverride === 'follow' || rt.play?.replay === 'catch' ? 'follow' : rt.play?.replay || 'striker';
     let k = 1 - Math.exp(-dt * 3.5);
@@ -34,6 +37,8 @@ export default function CameraRig() {
       } else { wantPos.copy(BROADCAST.pos); wantLook.copy(BROADCAST.look); }
     } else { const s = SHOTS[shot] || BROADCAST; wantPos.copy(s.pos); wantLook.copy(s.look); if (shot === 'striker' || shot === 'bowler') k = 1 - Math.exp(-dt * 8); }
     camera.position.lerp(wantPos, k); look.current.lerp(wantLook, k); camera.lookAt(look.current);
+    const fov = shot === 'broadcast' ? BROADCAST.fov : WIDE_FOV; // zoom smoothly when the shot changes
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov += (fov - camera.fov) * k; camera.updateProjectionMatrix(); }
   });
 
   return mode === 'free' ? <OrbitControls makeDefault target={look.current.toArray()} maxPolarAngle={Math.PI / 2.05} minDistance={4} maxDistance={260} enableDamping /> : null;
