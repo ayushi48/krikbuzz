@@ -7,7 +7,7 @@ import { back10, forward10, goLive, setSource, togglePause } from './director.js
 import './match3d.css';
 import { store, useUi } from './store.js';
 import LoadingScreen from './ui/LoadingScreen.jsx';
-import { CameraBar, Caption, DecisionPopup, SlowBadge, Toggles } from './ui/Overlays.jsx';
+import { CameraBar, DecisionPopup, SlowBadge, Toggles } from './ui/Overlays.jsx';
 import PlayerBar from './ui/PlayerBar.jsx';
 import ScoreBar from './ui/ScoreBar.jsx';
 
@@ -37,12 +37,32 @@ export default function Live3D({ m, lang, onShown }) {
     return () => { window.removeEventListener('krikbuzz:voice', f); stopSpeaking(); };
   }, []);
   return (
-    <section aria-label="3D view of the live match" tabIndex={-1} onKeyDown={onKey} className="overflow-hidden lg:rounded-3xl ring-1 ring-line bg-night shadow-2xl outline-none">
-      <div className="relative h-[56vh] min-h-72 max-h-[520px] sm:h-[60vh] lg:h-[min(68vh,640px)] lg:max-h-none">
-        <Suspense fallback={null}><Scene /></Suspense>
-        <CameraBar /><Toggles /><SlowBadge /><DecisionPopup /><Caption /><ScoreBar />
-        <LoadingScreen />
+    // On big screens the TV is wider than the page column: 86% of the window, centred.
+    <section aria-label="3D view of the live match" tabIndex={-1} onKeyDown={onKey}
+      className="outline-none lg:w-[86vw] lg:ml-[calc(50%-43vw)] px-2 lg:px-0">
+      {/* Buttons sit on the page, above the TV */}
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <CameraBar /><Toggles />
       </div>
-      <PlayerBar />
+      {/* The TV: a dark bezel with a glass screen, a brand label, a power light and a stand */}
+      <div className="tv-bezel rounded-[22px] sm:rounded-[30px] p-2 sm:p-3 lg:p-4 pb-0 sm:pb-0 lg:pb-0">
+        <div className="relative overflow-hidden rounded-md sm:rounded-lg bg-night ring-1 ring-black">
+          <div className="relative h-[52vh] min-h-72 sm:h-[58vh] lg:h-[min(44vw,72vh)]">
+            <Suspense fallback={null}><Scene /></Suspense>
+            <SlowBadge /><DecisionPopup /><ScoreBar />
+            <LoadingScreen />
+            <div aria-hidden="true" className="tv-glass pointer-events-none absolute inset-0" />
+          </div>
+          <PlayerBar />
+        </div>
+        <div className="relative flex h-7 sm:h-9 items-center justify-center">
+          <span className="font-board text-[13px] sm:text-[15px] tracking-[.35em] text-white/35 pt-0.5">KRIKBUZZ</span>
+          <span aria-hidden="true" className="absolute right-5 sm:right-8 size-1.5 rounded-full bg-neon shadow-[0_0_8px_#2ef2a4]" />
+        </div>
+      </div>
+      <div aria-hidden="true" className="hidden sm:flex flex-col items-center">
+        <div className="tv-neck h-5 lg:h-7 w-32 lg:w-44" />
+        <div className="tv-base h-2.5 lg:h-3 w-64 lg:w-96 rounded-full" />
+      </div>
     </section>);
 }
