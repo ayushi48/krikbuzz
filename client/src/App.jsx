@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useMatch } from './lib/useMatch.js';
 import { api, getToken, prefs, setToken } from './lib/api.js';
 import { pushOff, pushOn, pushPossible } from './lib/push.js';
@@ -16,7 +16,18 @@ import { Skeleton, Tabs } from './components/ui.jsx';
 
 // The 3D view of the live match (three.js is big, so it loads in its own file).
 const Live3D = lazy(() => import('./features/match3d/Live3D.jsx'));
-const Stadium3D = ({ m, lang }) => <Suspense fallback={<div className="h-[56vh] lg:h-[min(68vh,640px)] lg:rounded-3xl bg-night ring-1 ring-line animate-pulse" />}><Live3D m={m} lang={lang} /></Suspense>;
+const Stadium3D = ({ m, lang, onShown }) => <Suspense fallback={<div className="h-[56vh] lg:h-[min(68vh,640px)] lg:rounded-3xl bg-night ring-1 ring-line animate-pulse" />}><Live3D m={m} lang={lang} onShown={onShown} /></Suspense>;
+
+// While the 3D view is live, the scoreboard, graphs and ball-by-ball feed show a ball at the moment the 3D shows its
+// result, so both move at exactly the same pace. If the 3D is rewound, paused, hidden or far behind, they show everything.
+function useInSync(m, shown) {
+  return useMemo(() => {
+    const newest = m.balls.at(-1)?.seq ?? 0;
+    if (!shown || !m.state || shown.state.loop !== m.state.loop || newest - shown.seq > 3 || document.hidden) return m;
+    return { ...m, balls: m.balls.filter((b) => b.seq <= shown.seq), state: shown.state, flash: m.flash && m.flash.seq <= shown.seq ? m.flash : null };
+  }, [m, shown]);
+}
+
 
 const LEFT = [{ id: 'live', label: 'Live' }, { id: 'card', label: 'Scorecard' }];
 const RIGHT = [{ id: 'predict', label: 'Predict' }, { id: 'chat', label: 'Chat' }, { id: 'ask', label: 'Ask' }];
@@ -35,7 +46,8 @@ function Floating({ onReaction }) {
 }
 
 export default function App() {
-  const m = useMatch('demo'); const wide = useWide();
+  const live = useMatch('demo'); const wide = useWide();
+  const [shown, setShown] = useState(null); const m = useInSync(live, shown);
   const [tab, setTab] = useState('live');
   const [user, setUser] = useState(null); const [open, setOpen] = useState(null); const [menu, setMenu] = useState(false);
   const [lang, setLangRaw] = useState(() => prefs.get('krikbuzz.lang') || 'en'); const [alerts, setAlerts] = useState(false); const [toast, setToast] = useState(null);
@@ -47,7 +59,7 @@ export default function App() {
   useEffect(() => { if (getToken()) api('/auth/me').then((d) => setUser(d.user)).catch((e) => { if (e.status === 401) setToken(null); }); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { if (pushPossible() && Notification.permission === 'granted') navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription()).then((s) => setAlerts(Boolean(s))); }, []);
-  const latest = useRef(m); latest.current = m;
+  const latest = useRef(live); latest.current = live;
   useEffect(() => { const t = setInterval(() => latest.current.status === 'live' && saveForOffline('demo', latest.current), 10000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (!menu) return undefined;
@@ -61,7 +73,7 @@ export default function App() {
   const item = (label, fn) => <button type="button" className="block w-full text-left min-h-11 px-4 hover:bg-sunk" onClick={() => { setMenu(false); fn(); }}>{label}</button>;
   const needLogin = () => setOpen('login');
 
-  const panel = (id) => ({ live: wide ? <div className="space-y-4"><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} reactions={false} /></div> : <div className="space-y-4"><LiveGraphs m={m} /><div className="-mx-4"><Stadium3D m={m} lang={lang} /></div><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} /></div>, card: <Scorecard m={m} />, predict: <Predict m={m} user={user} needLogin={needLogin} />, chat: <Chat m={m} user={user} needLogin={needLogin} tall={wide} />, ask: <Ask lang={lang} /> }[id]);
+  const panel = (id) => ({ live: wide ? <div className="space-y-4"><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} reactions={false} /></div> : <div className="space-y-4"><LiveGraphs m={m} /><div className="-mx-4"><Stadium3D m={live} lang={lang} onShown={setShown} /></div><Manhattan m={m} /><Feed m={m} lang={lang} setLang={setLang} /></div>, card: <Scorecard m={m} />, predict: <Predict m={live} user={user} needLogin={needLogin} />, chat: <Chat m={live} user={user} needLogin={needLogin} tall={wide} />, ask: <Ask lang={lang} /> }[id]);
   const link = { live: m.delay ? `Live, ${m.delay} ms` : 'Live', loading: 'Loading', reconnecting: 'Reconnecting', offline: 'Offline', error: 'Not connected' }[m.status];
   const tabs = wide ? STADIUM : [...LEFT, ...RIGHT]; const main = wide && !STADIUM.some((t) => t.id === tab) ? 'live' : tab;
 
@@ -93,7 +105,7 @@ export default function App() {
               <Scoreboard m={m} />
               <LiveGraphs m={m} className="h-full" />
             </div>
-            <Stadium3D m={m} lang={lang} />
+            <Stadium3D m={live} lang={lang} onShown={setShown} />
             {m.lastResult && m.balls.length < 12 && <p className="text-[15px]"><strong>Last match:</strong> {m.lastResult.text}</p>}
             <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4 items-start">
               <div>
@@ -117,7 +129,7 @@ export default function App() {
       {toast && <p role="status" className="enter fixed bottom-24 lg:bottom-6 inset-x-4 mx-auto w-fit z-50 bg-plate text-chalk rounded-2xl px-5 py-3 shadow-2xl ring-1 ring-white/10">{toast}</p>}
       <Login open={open === 'login'} onClose={() => setOpen(null)} onUser={onUser} />
       <Admin open={open === 'admin'} onClose={() => setOpen(null)} />
-      <Status open={open === 'status'} onClose={() => setOpen(null)} m={m} />
+      <Status open={open === 'status'} onClose={() => setOpen(null)} m={live} />
     </div>
   );
 }

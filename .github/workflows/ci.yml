@@ -12,6 +12,7 @@ jobs:
       JWT_SECRET: ci-only-secret-0123456789
       ADMIN_EMAIL: admin@krikbuzz.live
       ADMIN_PASSWORD: admin1234
+      BALL_INTERVAL_MS: "2500" # the load test wants many balls in 20 s; the real site uses 8 s
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

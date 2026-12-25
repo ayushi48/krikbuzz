@@ -38,13 +38,13 @@ export default function PlayerBar() {
         <button type="button" className={btn} onClick={act(togglePause)} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (k)' : 'Pause (k)'}>
           <Icon label={paused ? 'Play' : 'Pause'} d={paused ? <path d="M7 4v16l13-8z" fill="currentColor" /> : <><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none" /><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none" /></>} />
         </button>
-        <button type="button" className={btn} onClick={act(back10)} disabled={!total} aria-label="Back 10 seconds" title="Back 10 seconds (4 balls)">
+        <button type="button" className={btn} onClick={act(back10)} disabled={!total} aria-label="Back 10 seconds" title="Back 10 seconds">
           <span className="relative"><Icon label="Back 10 seconds" d={<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>} /><span className="absolute inset-0 grid place-items-center text-[8px] font-bold pt-px">10</span></span>
         </button>
         <button type="button" className={btn} onClick={act(replayLast)} disabled={!total} aria-label="Replay the last ball" title="Replay the last ball">
           <Icon label="Replay" d={<><path d="M4 12a8 8 0 1 0 2.3-5.6" /><path d="M4 4v4h4" /><path d="M10 9l5 3-5 3z" fill="currentColor" /></>} />
         </button>
-        <button type="button" className={btn} onClick={act(forward10)} disabled={live || !total} aria-label="Forward 10 seconds" title="Forward 10 seconds (4 balls)">
+        <button type="button" className={btn} onClick={act(forward10)} disabled={live || !total} aria-label="Forward 10 seconds" title="Forward 10 seconds">
           <span className="relative"><Icon label="Forward 10 seconds" d={<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></>} /><span className="absolute inset-0 grid place-items-center text-[8px] font-bold pt-px">10</span></span>
         </button>
         <div role="group" aria-label="Playback speed" className="ml-1 hidden sm:flex rounded-lg bg-white/10 p-0.5">

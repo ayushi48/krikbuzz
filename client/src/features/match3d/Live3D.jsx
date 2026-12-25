@@ -5,7 +5,7 @@ import { stopSpeaking } from '../../lib/speech.js';
 import { CAMERAS } from './constants.js';
 import { back10, forward10, goLive, setSource, togglePause } from './director.js';
 import './match3d.css';
-import { store } from './store.js';
+import { store, useUi } from './store.js';
 import LoadingScreen from './ui/LoadingScreen.jsx';
 import { CameraBar, Caption, DecisionPopup, SlowBadge, Toggles } from './ui/Overlays.jsx';
 import PlayerBar from './ui/PlayerBar.jsx';
@@ -24,8 +24,13 @@ function onKey(e) {
   else if (k >= '1' && k <= String(CAMERAS.length)) store.set({ camera: CAMERAS[Number(k) - 1].id });
 }
 
-export default function Live3D({ m, lang }) {
-  useEffect(() => { setSource(m.balls, m.state, lang); }, [m.balls, m.state, lang]);
+export default function Live3D({ m, lang, onShown }) {
+  useEffect(() => { setSource(m.balls, m.state, lang, m.ballMs); }, [m.balls, m.state, lang, m.ballMs]);
+  // Tell the page which ball the 3D has just shown, so the feed and scoreboard reveal it at the same moment.
+  // When the fan rewinds or pauses, the page goes back to showing everything live.
+  const shown = useUi((u) => u.shown); const live = useUi((u) => u.live); const paused = useUi((u) => u.paused);
+  useEffect(() => { onShown?.(live && !paused ? shown : null); }, [shown, live, paused, onShown]);
+  useEffect(() => () => onShown?.(null), [onShown]);
   useEffect(() => {
     const f = (e) => { if (e.detail === 'feed') store.set({ speech: false }); }; // the feed's read-aloud took over
     window.addEventListener('krikbuzz:voice', f);

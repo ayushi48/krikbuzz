@@ -8,6 +8,7 @@ let ui = {
   // the video player: following the newest ball (live), or watching from ball `cursor` of `total`
   live: true, paused: false, speed: 1, cursor: 0, total: 0, marks: [],
   snap: null, popup: null, caption: null, field: {}, slots: {},
+  shown: null, // { seq, state }: the newest ball the 3D has shown, so the feed can reveal it at the same moment
 };
 const listeners = new Set();
 export const store = {

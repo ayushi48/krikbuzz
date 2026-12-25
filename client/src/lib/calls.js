@@ -1,5 +1,5 @@
 // Short spoken calls for Read aloud, built from the ball data (not the long commentary).
-// A ball comes every 2.5 s, so each call must be said in about 2 s: "5.5. FOUR! Selvakumar."
+// Each call must be short, so it is finished before the next ball: "5.5. FOUR! Selvakumar."
 const surname = (n = '') => n.trim().split(/\s+/).at(-1);
 
 const WORDS = {

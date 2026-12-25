@@ -88,7 +88,7 @@ _Live link results: add the output of `npm run load -- <live link> 50 30` here._
 
 | Problem | Fix |
 |---|---|
-| AI free limits: one ball every 2.5 s is about 34,000 balls a day | AI writes lines only while at least one fan is watching. Otherwise hand-written lines in 3 languages are used. A provider that fails is rested (5 s up to 10 min) and the next one is tried. |
+| AI free limits: one ball every 8 s is about 10,800 balls a day | AI writes lines only while at least one fan is watching. Otherwise hand-written lines in 3 languages are used. A provider that fails is rested (5 s up to 10 min) and the next one is tried. |
 | Looping match: over 1 comes back every loop | Every prediction stores the loop number. The unique database index is `matchId + loop + innings + over + userId`. |
 | Sleeping free server | The server visits its own public link (`/api/health`) every 10 minutes, so a free host such as Render never sees 15 quiet minutes. On Render the link is found by itself (`RENDER_EXTERNAL_URL`). Elsewhere set `KEEP_AWAKE_URL`. The status page shows the last visit. One always-on free service uses about 744 of Render's 750 free hours in January, so keep only this one free service running. |
 

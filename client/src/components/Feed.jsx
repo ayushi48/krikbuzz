@@ -23,7 +23,7 @@ function spokenLine(b, lang, teams) {
   return `${line} ${end}`;
 }
 
-// Read aloud: speaks a SHORT call for each new ball ("5.5. FOUR! Selvakumar."), so it fits in the 2.5 s before the next ball.
+// Read aloud: speaks a SHORT call for each new ball ("5.5. FOUR! Selvakumar."), so it is finished well before the next ball.
 // The long commentary stays on screen. Turning it on reads the latest ball, so the fan hears it work at once.
 function useReadAloud(m, lang, on) {
   const last = useRef(null);

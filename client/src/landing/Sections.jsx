@@ -62,7 +62,7 @@ export function LifeOfBall() {
       <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden">
         <div className="grid-bg absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto w-full max-w-5xl px-5">
-          <Heading kicker="How it works" title={<>The life of <span className="text-gradient">a ball</span></>}>Keep scrolling. This is the trip every ball takes, every 2.5 seconds.</Heading>
+          <Heading kicker="How it works" title={<>The life of <span className="text-gradient">a ball</span></>}>Keep scrolling. This is the trip every ball takes, every 8 seconds.</Heading>
           <div className="relative mx-10 mt-16 h-2 rounded-full bg-white/10 sm:mx-16">
             <motion.div className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-s1 via-neon to-ball" style={{ width: left }} />
             {STEPS.map((x, i) => (

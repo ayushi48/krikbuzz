@@ -4,7 +4,7 @@ import { applyBall, outcomeOf } from '@engine/scoring.js';
 import { api } from './api.js';
 
 const EMPTY = { status: 'loading', state: null, balls: [], loopStartSeq: 0, lastResult: null, summaries: [], chat: [],
-  viewers: 0, fans: 0, board: null, split: null, overResult: null, delay: null, caughtUp: 0, error: null, flash: null };
+  viewers: 0, fans: 0, ballMs: 8000, board: null, split: null, overResult: null, delay: null, caughtUp: 0, error: null, flash: null };
 
 export function useMatch(matchId) {
   const [m, setM] = useState(EMPTY);
@@ -39,7 +39,7 @@ export function useMatch(matchId) {
         if (dead) return;
         const mine = balls.filter((b) => b.loop === d.state.loop);
         set({ state: d.state, balls: mine.filter((b) => b.seq <= d.state.seq), loopStartSeq: d.loopStartSeq, lastResult: d.lastResult,
-          summaries, chat: chat.messages, viewers: d.match.viewers, fans: d.fans ?? ref.current.fans, error: null, savedAt: d.serverTime });
+          summaries, chat: chat.messages, viewers: d.match.viewers, fans: d.fans ?? ref.current.fans, ballMs: d.ballMs || ref.current.ballMs, error: null, savedAt: d.serverTime });
         play(mine, false);
       })().finally(() => { loading = null; });
       return loading;
@@ -63,6 +63,7 @@ export function useMatch(matchId) {
         case 'chat': set({ chat: [...cur.chat.filter((c) => c.id !== msg.message.id), msg.message].slice(-100) }); break;
         case 'viewers': set({ viewers: msg.count }); break;
         case 'fans': set({ fans: msg.count }); break; // a new fan ID just logged in
+        case 'speed': set({ ballMs: msg.ms }); break; // an admin changed how often a ball is bowled
         case 'leaderboard': set({ board: msg }); break;
         case 'prediction_split': set({ split: msg }); break;
         case 'over_result': set({ overResult: msg }); break;

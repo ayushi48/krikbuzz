@@ -9,7 +9,7 @@ import { buildStates, decisionText, fieldFor, liveEvent, markOf, snapshot } from
 import { planPlay } from './engine/planPlay.js';
 import { rt, store } from './store.js';
 
-export const BALL_SECONDS = 2.5;   // the live match bowls one ball every 2.5 s, so "10 seconds" is 4 balls
+let ballSeconds = 8;              // how often the live match bowls a ball (from the server)
 const WAIT_FOR_AI_MS = 1500;       // a newly arrived ball waits this long for its AI commentary line
 
 const src = { balls: [], states: null, firstSeq: null, loop: null, arrived: new Map() };
@@ -19,14 +19,15 @@ const popup = (p) => (p ? { ...p, id: (popupId += 1) } : null);
 const total = () => src.balls.length;
 
 // ---- Data from the live match (called by React whenever the match changes) ----
-export function setSource(balls, state, lang) {
+export function setSource(balls, state, lang, ballMs) {
   if (!state) return;
-  rt.lang = lang || 'en'; rt.endState = state;
+  rt.lang = lang || 'en'; rt.endState = state; if (ballMs) ballSeconds = ballMs / 1000;
   const newLoop = src.loop !== state.loop || (balls.length > 0 && src.firstSeq !== balls[0].seq) || balls.length < src.balls.length;
   if (newLoop) {
     src.balls = balls; src.loop = state.loop; src.firstSeq = balls[0]?.seq ?? null;
     src.states = buildStates(balls, state, null); src.arrived.clear();
     for (const b of balls) src.arrived.set(b.seq, 0); // already old: no need to wait for AI lines
+    store.set({ shown: null }); // a new match: the feed shows everything until the 3D shows its first result
     seek(Math.max(0, balls.length - 1), { live: true });
     return;
   }
@@ -76,7 +77,9 @@ function commit() {
   if (ui.speech) { const line = commentatorLine(ball, rt.lang); if (line) speakCall(line, rt.lang); }
   rt.lastWord = big?.text || ''; rt.scoreTick += 1;
   const text = ball.commentary?.[rt.lang] || ball.commentary?.en || '';
-  store.set({ snap: snapshot(stateAt(cursor + 1)), popup: big ? popup(big) : ui.popup,
+  // While live, the scoreboard and ball-by-ball feed reveal this ball now, at the same moment as the 3D view.
+  const shown = ui.live && (!ui.shown || ui.shown.seq < ball.seq) ? { seq: ball.seq, state: stateAt(cursor + 1) } : ui.shown;
+  store.set({ shown, snap: snapshot(stateAt(cursor + 1)), popup: big ? popup(big) : ui.popup,
     caption: { seq: ball.seq, over: ball.overText, who: `${ball.bowler} to ${ball.batter}`, text, tone: markOf(ball) } });
 }
 
@@ -120,10 +123,11 @@ export function tick(dt) {
     const ev = liveEvent(src.balls, src.states, cursor); rt.ev = ev; rt.play = planPlay(ev, rt.slots, ev.next); rt.planText = ev.text;
   }
   const p = rt.play;
-  // Speed: the chosen speed when watching from the past. Live: fast enough to fit one ball into 2.5 s,
-  // and faster still when more than one ball is waiting.
+  // Speed: the chosen speed when watching from the past. Live: normal speed (1x), the same pace as the match.
+  // Only a long ball (a chase to the rope) is played a little faster so it fits before the next ball,
+  // and if balls are waiting (the tab was hidden) it catches up.
   let speed = ui.speed;
-  if (ui.live) { const waiting = total() - 1 - cursor; speed = Math.max(1, p.end / (BALL_SECONDS - 0.1)) * (1 + Math.max(0, waiting) * 0.6); }
+  if (ui.live) { const waiting = total() - 1 - cursor; speed = Math.max(1, p.end / Math.max(1, ballSeconds - 0.2)) * (waiting > 0 ? 1 + waiting * 0.75 : 1); }
   const slowNow = ui.autoReplay && p.slowmo && rt.t >= p.slowmo[0] && rt.t <= p.slowmo[1];
   rt.slow += ((slowNow ? 0.35 : 1) - rt.slow) * Math.min(1, dt * 10);
   rt.camOverride = ui.autoReplay && p.slowmo && rt.t >= p.slowmo[0] && rt.t <= p.tEnd - 0.6 ? (p.follow ? 'follow' : 'replay') : null;
@@ -147,8 +151,9 @@ export function seek(i, { live = false } = {}) {
     field: rt.field, slots: { ...rt.slots } });
 }
 const isLiveEdge = (i) => i >= total() - 1;
-export const back10 = () => seek(cursor - 10 / BALL_SECONDS);
-export const forward10 = () => { const i = cursor + 10 / BALL_SECONDS; seek(i, { live: isLiveEdge(i) }); };
+const tenSeconds = () => Math.max(1, Math.round(10 / ballSeconds)); // 10 s of match time, at least one ball
+export const back10 = () => seek(cursor - tenSeconds());
+export const forward10 = () => { const i = cursor + tenSeconds(); seek(i, { live: isLiveEdge(i) }); };
 export const replayLast = () => seek(rt.play ? cursor : cursor - 1);
 export const goLive = () => { seek(total() - 1, { live: true }); store.set({ paused: false }); };
 export const scrubTo = (i) => seek(i, { live: isLiveEdge(i) });

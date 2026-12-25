@@ -95,7 +95,7 @@ export function api(runners) {
 
   r.get('/matches/:id', async (req, res) => {
     const m = await col('matches').findOne({ _id: req.params.id });
-    res.json({ match: summaryOf(m), scorecard: publicState(m.state), state: m.state, position: m.position, fans: await fanCount(),
+    res.json({ match: summaryOf(m), scorecard: publicState(m.state), state: m.state, position: m.position, fans: await fanCount(), ballMs: runners[req.params.id].speedMs,
       loopStartSeq: m.loopStartSeq, lastResult: m.lastResult, serverTime: Date.now() });
   });
 
@@ -159,9 +159,10 @@ export function api(runners) {
     const { action = 'ball', event, ms } = req.body || {};
     if (!['ball', 'pause', 'resume', 'speed'].includes(action)) return bad(res, 'action must be ball, pause, resume or speed');
     if (event !== undefined && !EVENTS.includes(event)) return bad(res, `event must be one of ${EVENTS.join(', ')}`);
-    if (action === 'speed' && !(Number.isInteger(ms) && ms >= 1000 && ms <= 3000)) return bad(res, 'ms must be 1000 to 3000');
+    if (action === 'speed' && !(Number.isInteger(ms) && ms >= 1000 && ms <= 15000)) return bad(res, 'ms must be 1000 to 15000');
     const cmd = { matchId: req.params.id, action, event, ms, from: config.instanceId };
     const m = runners[req.params.id];
+    if (action === 'speed') bus.toRoom(req.params.id, { type: 'speed', ms }); // pages pace the 3D view to the new rhythm
     if (m.isLeader()) return res.json({ ok: true, action, ball: (await m.control(cmd)) || undefined });
     bus.publish('control', cmd);
     res.json({ ok: true, action, queued: true });

@@ -122,7 +122,7 @@ export function planPlay(ev, slots, next) {
       const d = Math.min(ROPE_R - 6, n === 1 ? R(17, 26) : n === 2 ? R(32, 44) : R(52, 58));
       const p = [S[0] + dd[0] * d, S[1] + dd[1] * d];
       if (dist(onCircle(dd, ROPE_R), S) < d + 3) { p[0] = onCircle(dd, ROPE_R - 6)[0]; p[1] = onCircle(dd, ROPE_R - 6)[1]; }
-      if (hasDir) id = nearest(p);
+      id = nearest(p); // the closest fielder chases it, like in a real match
       const { tb } = groundShot(p); swing(extraSwing || (rnd() < 0.5 ? 'drive' : 'push'));
       const { tPick } = chase(p, tb, id);
       const runEnd = runBetween(n, C + 0.35);
@@ -217,7 +217,7 @@ export function planPlay(ev, slots, next) {
   for (const slot of ['A', 'B']) { const r = roleOf(slot); targets[slot] = r === 'striker' ? S : r === 'non' ? NON_STRIKER_SPOT : posAt(slot, tEnd); }
   let far = 0;
   for (const id of Object.keys(actors)) { const p = posAt(id, tEnd); const q = targets[id] || p; far = Math.max(far, dist(p, q)); go(id, tEnd, p); }
-  const resetDur = Math.min(3.4, Math.max(T.reset, far / 9)) + (ball.endOfOver ? 0.6 : 0);
+  const resetDur = Math.min(2.4, Math.max(1.0, far / 13)) + (ball.endOfOver ? 0.6 : 0);
   for (const id of Object.keys(actors)) if (targets[id]) go(id, tEnd + resetDur, targets[id]);
 
   const slowmo = big === 'six' ? [C - 0.1, C + 1.5] : big === 'wicket' ? [Math.max(C - 0.2, tResolve - 0.7), tResolve + 0.35] : null;
