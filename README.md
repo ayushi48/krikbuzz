@@ -82,6 +82,7 @@ _Live link results: add the output of `npm run load -- <live link> 50 30` here._
 | G2 | Innings summary with 3 highlights | Done |
 | Bonus | Wicket push alerts, offline scorecard (PWA), voice questions | Done |
 | Extra | Commentary in English, Hindi and Hinglish; win chance; graphs; replay of any ball; live delay on screen; emoji reactions; system status; admin controls | Done |
+| Extra | 3D match simulator at `/3d` (see below) | Done |
 
 ### Hidden problems and how they are handled
 
@@ -90,6 +91,19 @@ _Live link results: add the output of `npm run load -- <live link> 50 30` here._
 | AI free limits: one ball every 2.5 s is about 34,000 balls a day | AI writes lines only while at least one fan is watching. Otherwise hand-written lines in 3 languages are used. A provider that fails is rested (5 s up to 10 min) and the next one is tried. |
 | Looping match: over 1 comes back every loop | Every prediction stores the loop number. The unique database index is `matchId + loop + innings + over + userId`. |
 | Sleeping free server | The server visits its own public link (`/api/health`) every 10 minutes, so a free host such as Render never sees 15 quiet minutes. On Render the link is found by itself (`RENDER_EXTERNAL_URL`). Elsewhere set `KEEP_AWAKE_URL`. The status page shows the last visit. One always-on free service uses about 744 of Render's 750 free hours in January, so keep only this one free service running. |
+
+### 3D match simulator (`/3d`)
+
+A separate page that plays a whole match in a 3D stadium, in the browser only. It never changes the live match.
+
+- **Code:** all of it is in `client/src/features/match3d/`. It uses the same scoring engine as the server (`@engine/scoring.js`), so the rules are the same: free hits, strike changes, innings break, chase and result.
+- **Libraries:** three.js with `@react-three/fiber` and `@react-three/drei`. Every model is built from simple shapes. Textures are drawn on canvases, so there are no image or font downloads and the page works with the site's strict CSP.
+- **What it shows:**
+  - a stadium with floodlights and a live score screen
+  - 22 animated players and 2 umpires with signals
+  - about 6,000 fans, animated in the vertex shader in one draw call, with the Mexican wave, flags, fireworks and crowd sound
+  - five cameras, and slow-motion replays on sixes and wickets
+- **Loading:** three.js is about 1 MB, so it loads only on `/3d`. Other pages stay small.
 
 Voice questions need a browser with speech recognition, such as Chrome. On iPhone, push alerts need the site added to the Home Screen first.
 
