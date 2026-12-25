@@ -37,32 +37,42 @@ export default function Live3D({ m, lang, onShown }) {
     return () => { window.removeEventListener('krikbuzz:voice', f); stopSpeaking(); };
   }, []);
   return (
-    // On big screens the TV is wider than the page column: 86% of the window, centred.
+    // Big screens: the TV screen is 65% of the window wide, with the settings panel on its right, centred on the page.
+    // Phones and tablets: full width, settings above the TV.
     <section aria-label="3D view of the live match" tabIndex={-1} onKeyDown={onKey}
-      className="outline-none lg:w-[86vw] lg:ml-[calc(50%-43vw)] px-2 lg:px-0">
-      {/* Buttons sit on the page, above the TV */}
-      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-        <CameraBar /><Toggles />
-      </div>
-      {/* The TV: a dark bezel with a glass screen, a brand label, a power light and a stand */}
-      <div className="tv-bezel rounded-[22px] sm:rounded-[30px] p-2 sm:p-3 lg:p-4 pb-0 sm:pb-0 lg:pb-0">
-        <div className="relative overflow-hidden rounded-md sm:rounded-lg bg-night ring-1 ring-black">
-          <div className="relative h-[52vh] min-h-72 sm:h-[58vh] lg:h-[min(44vw,72vh)]">
-            <Suspense fallback={null}><Scene /></Suspense>
-            <SlowBadge /><DecisionPopup /><ScoreBar />
-            <LoadingScreen />
-            <div aria-hidden="true" className="tv-glass pointer-events-none absolute inset-0" />
+      className="outline-none px-2 lg:px-0 lg:relative lg:left-1/2 lg:-translate-x-1/2 lg:w-[calc(65vw+15rem)] lg:max-w-[98vw]">
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-start">
+        {/* The TV: dark bezel, a grey control panel with the camera buttons, the glass screen, brand label, power light, stand */}
+        <div className="min-w-0">
+          <div className="tv-bezel rounded-[20px] sm:rounded-[28px] p-2 sm:p-3 lg:p-3.5 pb-0 sm:pb-0 lg:pb-0">
+            <div className="tv-panel mb-2 sm:mb-3 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-3 sm:py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="panel-label">Camera</span>
+              <CameraBar />
+            </div>
+            <div className="relative overflow-hidden rounded-md sm:rounded-lg bg-night ring-1 ring-black">
+              <div className="relative h-[46vh] min-h-64 sm:h-[54vh] md:h-[58vh] lg:h-[min(36.5vw,68vh)]">
+                <Suspense fallback={null}><Scene /></Suspense>
+                <SlowBadge /><DecisionPopup /><ScoreBar />
+                <LoadingScreen />
+                <div aria-hidden="true" className="tv-glass pointer-events-none absolute inset-0" />
+              </div>
+              <PlayerBar />
+            </div>
+            <div className="relative flex h-7 sm:h-9 items-center justify-center">
+              <span className="font-board text-[13px] sm:text-[15px] tracking-[.35em] text-white/35 pt-0.5">KRIKBUZZ</span>
+              <span aria-hidden="true" className="absolute right-5 sm:right-8 size-1.5 rounded-full bg-neon shadow-[0_0_8px_#2ef2a4]" />
+            </div>
           </div>
-          <PlayerBar />
+          <div aria-hidden="true" className="hidden sm:flex flex-col items-center">
+            <div className="tv-neck h-5 lg:h-7 w-32 lg:w-44" />
+            <div className="tv-base h-2.5 lg:h-3 w-64 lg:w-96 rounded-full" />
+          </div>
         </div>
-        <div className="relative flex h-7 sm:h-9 items-center justify-center">
-          <span className="font-board text-[13px] sm:text-[15px] tracking-[.35em] text-white/35 pt-0.5">KRIKBUZZ</span>
-          <span aria-hidden="true" className="absolute right-5 sm:right-8 size-1.5 rounded-full bg-neon shadow-[0_0_8px_#2ef2a4]" />
-        </div>
-      </div>
-      <div aria-hidden="true" className="hidden sm:flex flex-col items-center">
-        <div className="tv-neck h-5 lg:h-7 w-32 lg:w-44" />
-        <div className="tv-base h-2.5 lg:h-3 w-64 lg:w-96 rounded-full" />
+        {/* Settings: on the right of the TV on big screens, above it on phones */}
+        <aside aria-label="TV settings" className="tv-panel order-first lg:order-none rounded-2xl p-2.5 sm:p-3 lg:sticky lg:top-20 flex flex-wrap items-center gap-x-3 gap-y-2 lg:block">
+          <span className="panel-label lg:block lg:mb-2.5">Settings</span>
+          <Toggles />
+        </aside>
       </div>
     </section>);
 }

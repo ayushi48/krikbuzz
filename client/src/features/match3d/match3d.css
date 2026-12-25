@@ -12,3 +12,23 @@ kbd { font-family: inherit; font-size: .95em; padding: 0 .3em; border-radius: 4p
   box-shadow: inset 0 0 40px rgba(0,0,0,.45); }
 .tv-neck { background: linear-gradient(180deg, #0a0c12, #1d2230); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
 .tv-base { background: linear-gradient(180deg, #2a3042, #0d1017); box-shadow: 0 10px 24px -8px rgba(0,0,0,.8); }
+
+/* Grey brushed-metal control panels on the TV, so the buttons stand out from the dark page */
+.tv-panel { background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px), linear-gradient(180deg, #6a7286 0%, #4b5264 55%, #3d4354 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.35), 0 8px 24px -12px rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.08); }
+.panel-label { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+
+/* Shiny buttons: polished silver, green when on, and a mirror-like light that sweeps across now and then */
+.shine { position: relative; overflow: hidden; isolation: isolate; color: #0b1324; border: 1px solid rgba(255,255,255,.75);
+  background: linear-gradient(180deg, #ffffff 0%, #e3e8f1 45%, #bcc4d3 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0,0,0,.12), 0 3px 8px -2px rgba(0,0,0,.45); transition: transform .15s, box-shadow .15s, filter .15s; }
+.shine:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: inset 0 1px 0 #fff, 0 6px 14px -4px rgba(0,0,0,.55); }
+.shine:active { transform: translateY(0); }
+.shine.on { color: #03140d; border-color: rgba(190,255,228,.9); background: linear-gradient(180deg, #8dffd3 0%, #2ef2a4 45%, #12b97c 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 0 16px rgba(46,242,164,.55), 0 3px 8px -2px rgba(0,0,0,.45); }
+.shine::after { content: ""; position: absolute; inset: -40% auto -40% -60%; width: 40%; z-index: -1; pointer-events: none; transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); animation: shine-sweep 4.5s ease-in-out infinite; }
+.shine:nth-child(2)::after { animation-delay: .25s; } .shine:nth-child(3)::after { animation-delay: .5s; }
+.shine:nth-child(4)::after { animation-delay: .75s; } .shine:nth-child(5)::after { animation-delay: 1s; }
+@keyframes shine-sweep { 0%, 60% { left: -60%; } 85%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .shine::after { animation: none; display: none; } }

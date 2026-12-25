@@ -6,12 +6,13 @@ import { CAMERAS } from '../constants.js';
 import { setMuted, setSpeech, unlockAudio } from '../director.js';
 import { rt, store, useUi } from '../store.js';
 
-const chip = (on) => `min-h-10 px-3.5 rounded-xl text-sm font-semibold whitespace-nowrap transition border ${on ? 'tab-on border-transparent' : 'bg-sunk border-line text-soft hover:text-ink hover:border-turf'}`;
+// Shiny metal buttons with a light sweep across them (see match3d.css), green when switched on.
+const chip = (on) => `shine ${on ? 'on' : ''} inline-flex items-center gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap`;
 
 export function CameraBar() {
   const camera = useUi((u) => u.camera);
   return (
-    <div role="group" aria-label="Camera" className="flex gap-1.5 overflow-x-auto pb-1 -mb-1 max-w-full">
+    <div role="group" aria-label="Camera" className="flex flex-wrap gap-2">
       {CAMERAS.map((c) => <button key={c.id} type="button" aria-pressed={camera === c.id} className={chip(camera === c.id)} onClick={() => store.set({ camera: c.id })}>{c.label}</button>)}
     </div>);
 }
@@ -19,7 +20,7 @@ export function CameraBar() {
 export function Toggles() {
   const night = useUi((u) => u.night); const muted = useUi((u) => u.muted); const autoReplay = useUi((u) => u.autoReplay); const speech = useUi((u) => u.speech);
   return (
-    <div role="group" aria-label="3D view settings" className="flex gap-1.5 overflow-x-auto pb-1 -mb-1 max-w-full">
+    <div role="group" aria-label="3D view settings" className="flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap lg:[&>button]:w-full lg:[&>button]:justify-start">
       <button type="button" className={chip(false)} onClick={() => store.set({ night: !night })} aria-label={night ? 'Switch to day' : 'Switch to night'}>{night ? '☀ Day' : '☾ Night'}</button>
       <button type="button" aria-pressed={!muted} className={chip(!muted)} onClick={() => { unlockAudio(); setMuted(!muted); }}>{muted ? '🔇 Sound off' : '🔊 Sound on'}</button>
       <button type="button" aria-pressed={autoReplay} className={chip(autoReplay)} onClick={() => store.set({ autoReplay: !autoReplay })} title="Slow motion and replay angle on sixes and wickets">Replays {autoReplay ? 'on' : 'off'}</button>
