@@ -729,8 +729,10 @@ npm run load -- http://localhost:4001 50 20 http://localhost:4002   # 50 fans sp
 
 **AI used to build it**
 
-- Claude (Anthropic) was used to plan the project and to write code, tests and documents.
-- My part: choosing the features and the design, trying each version in the browser, and asking for fixes and changes.
+- I used an AI coding assistant for planning, code, tests and documents.
+- **My work:** I chose the features, pages and design, including the 3D stadium, highlights, separate match chats and themes.
+- I tested each version in the browser, found problems and decided what to change.
+- I handled the GitHub repo, the Render deployment and this submission.
 
 ---
 
