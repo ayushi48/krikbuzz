@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { MORE, NAV } from '../lib/nav.js';
+import { getToken } from '../lib/api.js';
 import ThemeButton from '../components/ThemeButton.jsx';
 import { useLive } from './useLive.js';
 import { CursorLight } from './fx.jsx';
@@ -36,6 +37,8 @@ function Header() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeButton className="hidden lg:grid" />
+          {!getToken() && <><a href="/live?auth=login" className="flex min-h-11 items-center whitespace-nowrap rounded-xl border border-white/15 px-3 font-semibold text-white/85 transition hover:border-white/40 sm:px-4">Log in</a>
+            <a href="/live?auth=signup" className="hidden min-h-11 items-center whitespace-nowrap rounded-xl border border-white/15 px-4 font-semibold text-white/85 transition hover:border-white/40 md:flex">Sign up</a></>}
           <a href="/live" className="btn inline-flex items-center gap-2 whitespace-nowrap px-3 sm:px-[18px]"><span className="live-dot" /> Watch live</a>
           <button type="button" className="grid size-11 place-items-center rounded-xl border border-white/10 lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu">{open ? <X size={18} /> : <Menu size={18} />}</button>
         </div>

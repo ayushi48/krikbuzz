@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { HOME, MORE, NAV, goHome } from '../../lib/nav.js';
+import { getToken } from '../../lib/api.js';
 import { DEMO_SPEEDS, useCentre } from '../store/centreStore.js';
 import { scoreRows, useAllMatches } from '../store/useMatchData.js';
 import ThemeButton from '../../components/ThemeButton.jsx';
@@ -49,7 +50,8 @@ export default function Layout() {
             <span className="font-board text-[1.4rem] sm:text-[1.7rem] leading-none font-semibold pt-1 tracking-wide whitespace-nowrap">KRIKBUZZ <span className="text-gradient">LIVE</span></span></a>
           <nav aria-label="Main" className="ml-3 hidden lg:flex">{ALL.map(([to, label]) => <NavItem key={to} to={to}>{label}</NavItem>)}</nav>
           <ThemeButton className="ml-auto hidden lg:grid" />
-          <a href="/live" className="btn ml-auto lg:ml-0 inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 sm:px-4"><span className="live-dot" /><span><span className="lg:max-xl:hidden">Watch </span><span className="lg:max-xl:capitalize">live</span></span></a>
+          {!getToken() && <div className="ml-auto lg:ml-0 flex items-center gap-1.5"><a href="/live?auth=login" className="btn-plain inline-flex shrink-0 items-center whitespace-nowrap px-3">Log in</a><a href="/live?auth=signup" className="btn-plain hidden shrink-0 items-center whitespace-nowrap px-3 md:inline-flex">Sign up</a></div>}
+          <a href="/live" className={`btn ${getToken() ? 'ml-auto ' : ''}lg:ml-0 inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 sm:px-4`}><span className="live-dot" /><span><span className="lg:max-xl:hidden">Watch </span><span className="lg:max-xl:capitalize">live</span></span></a>
           <button type="button" className="btn-plain shrink-0 lg:hidden" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
         </div>
         {menu && <nav aria-label="Main" className="lg:hidden grid grid-cols-2 gap-1 border-t border-line px-3 py-3">{ALL.map(([to, label]) => <NavItem key={to} to={to} onClick={() => setMenu(false)}>{label}</NavItem>)}<ThemeButton text className="text-soft" /></nav>}

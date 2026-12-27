@@ -25,8 +25,10 @@ function GoogleButton({ signup, onCredential }) {
   return <div className="mb-3"><div ref={box} className="min-h-11 [color-scheme:light]" />{state === 'failed' && <Note>Google sign-in could not load. Use your email below.</Note>}</div>;
 }
 
-export function Login({ open, onClose, onUser }) {
-  const [mode, setMode] = useState('login'); const [f, setF] = useState({ name: '', email: '', password: '' }); const [error, setError] = useState(null); const [busy, setBusy] = useState(false);
+export function Login({ open, onClose, onUser, start = 'login' }) {
+  const [mode, setMode] = useState(start);
+  useEffect(() => { if (open) setMode(start === 'signup' ? 'signup' : 'login'); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [f, setF] = useState({ name: '', email: '', password: '' }); const [error, setError] = useState(null); const [busy, setBusy] = useState(false);
   const go = async (path, body) => { setBusy(true); setError(null); try { onUser(await api(path, { method: 'POST', body })); onClose(); } catch (e) { setError(e.message); } finally { setBusy(false); } };
   const input = (k, label, type, auto) => <label className="block"><span className="block font-medium mb-1">{label}</span><input className="field" type={type} autoComplete={auto} required minLength={k === 'password' && mode === 'signup' ? 6 : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
   const signup = mode === 'signup';

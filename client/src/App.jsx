@@ -53,6 +53,8 @@ export default function App() {
   const [aloud, setAloud] = useReadAloud(m, lang);
   const theme = useTheme();
   const menuRef = useRef(null);
+  // A link such as /live?auth=signup (from the landing page or the Match Centre) opens the box straight away.
+  useEffect(() => { const a = new URLSearchParams(location.search).get('auth'); if (a === 'login' || a === 'signup') { setOpen(a); history.replaceState(null, '', location.pathname); } }, []);
   const setLang = (l) => { setLangRaw(l); prefs.set('krikbuzz.lang', l); };
   const say = (t) => { setToast(t); setTimeout(() => setToast((x) => (x === t ? null : x)), 4500); };
 
@@ -82,11 +84,15 @@ export default function App() {
         <button type="button" onClick={() => setOpen('status')} className="min-h-9 px-2.5 sm:px-3 text-sm whitespace-nowrap flex items-center gap-2 num rounded-full bg-sunk border border-line hover:border-turf transition"><span aria-hidden="true" className={`live-dot ${m.status === 'live' ? '' : 'ok bg-willow!'}`} />{link}</button>
         <nav aria-label="Main" className="ml-auto hidden lg:flex items-center gap-1">{NAV.map(([to, label]) => <a key={to} href={to} onClick={to === HOME ? goHome : undefined} aria-current={to === HOME ? 'page' : undefined} className={`flex min-h-11 items-center rounded-xl px-3 font-semibold transition whitespace-nowrap ${to === HOME ? 'bg-turf/15 text-turf' : 'text-soft hover:bg-sunk hover:text-ink'}`}>{label}</a>)}</nav>
         <ThemeButton className="hidden lg:grid ml-1" />
-        <div className="ml-auto lg:ml-0 relative" ref={menuRef}>
+        {!user && <div className="ml-auto lg:ml-0 flex items-center gap-1.5">
+          <button type="button" onClick={() => setOpen('login')} className="min-h-11 px-3 sm:px-4 rounded-xl font-semibold bg-sunk border border-line hover:border-turf whitespace-nowrap transition">Log in</button>
+          <button type="button" onClick={() => setOpen('signup')} className="btn hidden sm:inline-flex items-center whitespace-nowrap px-4">Sign up</button>
+        </div>}
+        <div className={`${user ? 'ml-auto ' : ''}lg:ml-0 relative`} ref={menuRef}>
           <button type="button" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)} className="min-h-11 px-3 sm:px-4 rounded-xl font-semibold bg-sunk border border-line hover:border-turf max-w-36 truncate transition">{user ? user.name : 'Menu'}</button>
           {menu && <div className="enter absolute right-0 top-12 z-50 w-60 rounded-2xl glass text-ink py-2 max-h-[75dvh] overflow-y-auto">
             {[...NAV, ...MORE].map(([to, label], i) => <a key={to} href={to} onClick={to === HOME ? (e) => { setMenu(false); goHome(e); } : undefined} className={`${i < NAV.length ? 'lg:hidden ' : ''}flex min-h-11 items-center px-4 hover:bg-sunk`}>{label}</a>)}<hr className="my-1 border-line" />
-            {!user && item('Log in or join', needLogin)}
+            {!user && item('Log in or sign up', needLogin)}
             {user?.role === 'admin' && item('Match controls', () => setOpen('admin'))}
             {pushPossible() && item(alerts ? 'Turn off wicket alerts' : 'Get wicket alerts', toggleAlerts)}
             {item(theme === 'dark' ? 'Use light colours' : 'Use dark colours', flipTheme)}{item('System status', () => setOpen('status'))}
@@ -127,7 +133,7 @@ export default function App() {
       </main>
       <Floating onReaction={m.onReaction} />
       {toast && <p role="status" className="enter fixed bottom-24 lg:bottom-6 inset-x-4 mx-auto w-fit z-50 bg-plate text-chalk rounded-2xl px-5 py-3 shadow-2xl ring-1 ring-white/10">{toast}</p>}
-      <Login open={open === 'login'} onClose={() => setOpen(null)} onUser={logIn} />
+      <Login open={open === 'login' || open === 'signup'} start={open === 'signup' ? 'signup' : 'login'} onClose={() => setOpen(null)} onUser={logIn} />
       <Admin open={open === 'admin'} onClose={() => setOpen(null)} />
       <Status open={open === 'status'} onClose={() => setOpen(null)} m={live} />
     </div>
