@@ -1,0 +1,19 @@
+# Two servers, one database, one Redis: shows the WebSocket hub working across servers.
+#   docker compose up --build     then open http://localhost:4001 and http://localhost:4002
+x-app: &app
+  build: .
+  depends_on: [mongo, redis]
+  environment: &env
+    PORT: 4000
+    MONGO_URL: mongodb://mongo:27017/krikbuzz
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: local-only-secret-change-me
+    ADMIN_EMAIL: admin@krikbuzz.live
+    ADMIN_PASSWORD: admin1234
+    FAN_EMAIL: fan@krikbuzz.live
+    FAN_PASSWORD: fan12345
+services:
+  mongo: { image: "mongo:7" }
+  redis: { image: "redis:7-alpine" }
+  app1: { <<: *app, ports: ["4001:4000"] }
+  app2: { <<: *app, ports: ["4002:4000"] }

@@ -1,0 +1,6 @@
+/* Only used by the 3D simulator page. */
+.pop-in { animation: pop-in .5s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes pop-in { 0% { transform: scale(.4) rotate(-4deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.m3d-panel { scrollbar-width: thin; }
+kbd { font-family: inherit; font-size: .95em; padding: 0 .3em; border-radius: 4px; border: 1px solid var(--line); background: var(--sunk); }
+@media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
