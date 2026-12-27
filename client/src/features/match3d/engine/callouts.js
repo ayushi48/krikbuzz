@@ -3,11 +3,13 @@
 // Big moments use the ball's own AI commentary line, so what you hear is what the feed says.
 import { say } from '../../../lib/speech.js';
 
-const firstSentences = (text = '', max = 150) => {
+const firstSentences = (text = '', max = 80) => {
   const parts = text.match(/[^.!?।]+[.!?।]+/g) || [text];
   let out = '';
   for (const p of parts) { if ((out + p).length > max && out) break; out += p; }
-  return out.trim();
+  out = out.trim();
+  if (out.length > max) out = out.slice(0, max).replace(/\s+\S*$/, ''); // one long sentence: cut at a word
+  return out;
 };
 const last = (n = '') => n.split(' ').at(-1);
 const L = (lang, en, hing, hi) => ({ en, hing, hi }[lang] || en);

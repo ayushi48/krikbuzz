@@ -16,6 +16,8 @@ import { checkNames, checkNumbers, numbersIn } from './guard.js';
 
 const LANGS = ['en', 'hi', 'hing'];
 const BANK_SIZE = 12;
+export const MAX_BANK = 44;  // characters with the {blanks} still in. Full player names add about 12 more, so a filled line stays near 55 and can be read or heard in one ball (2.5 s)
+export const MAX_LIVE = 58;
 const PLAYERS = TEAMS.flatMap((t) => t.players.map((p) => p.name));
 const bank = new Map();     // event -> [{en,hi,hing}]
 const lastUsed = new Map(); // event -> index, so the same line is not used twice in a row
@@ -42,7 +44,7 @@ const NUMBER_EVENTS = { four: [4], six: [6], double: [2], triple: [3] };
 export function validBankLine(event, line) {
   return LANGS.every((l) => {
     const t = line?.[l];
-    if (typeof t !== 'string' || t.length < 8 || t.length > 160) return false;
+    if (typeof t !== 'string' || t.length < 6 || t.length > MAX_BANK) return false;
     const blanks = t.match(/\{[^}]*\}/g) || [];
     const allowed = ['caught', 'stumped', 'runout'].includes(event) ? ['{batter}', '{bowler}', '{fielder}'] : ['{batter}', '{bowler}'];
     return blanks.every((b) => allowed.includes(b))
@@ -52,7 +54,11 @@ export function validBankLine(event, line) {
 
 export async function loadBank() {
   const rows = await col('line_bank').find({}).toArray();
-  for (const r of rows) bank.set(r._id, r.lines);
+  for (const r of rows) {
+    // Lines saved earlier may be long. Keep only the short ones, so the feed stays crisp.
+    const short = (r.lines || []).filter((l) => validBankLine(r._id, l));
+    if (short.length) bank.set(r._id, short); else bank.delete(r._id);
+  }
 }
 
 async function growBank() {
@@ -61,7 +67,7 @@ async function growBank() {
   const out = await askLlmJson({ who: 'background', timeoutMs: 25000, maxTokens: 3500,
     system: `You write cricket commentary templates. Reply with ONLY a JSON array of ${BANK_SIZE} objects {"en","hi","hing"}: `
       + 'English, Hindi (Devanagari) and Hinglish (Hindi in Latin letters) versions of the same line. '
-      + 'Each line is one short lively sentence, under 120 characters. Use {batter} and {bowler} as blanks for names'
+      + 'Each line is ONE very short, crisp, lively sentence: at most 7 words and under 40 characters. Use {batter} and {bowler} as blanks for names'
       + `${LINES[event][0][0].includes('{fielder}') ? ', and {fielder} for the fielder' : ''}. `
       + 'Never use digits, scores, milestones, match situations or real people. All lines must differ.',
     user: `Event: ${event}. Example: ${LINES[event][0][0]}` });
@@ -93,7 +99,7 @@ export function validLiveLine(ball, line) {
   const facts = ballFacts(ball);
   return LANGS.every((l) => {
     const t = line?.[l];
-    if (typeof t !== 'string' || t.length < 8 || t.length > 220) return false;
+    if (typeof t !== 'string' || t.length < 6 || t.length > MAX_LIVE) return false;
     // Saying "six" or "out" for a ball that was not one is also a made-up fact.
     if (/\bsix\b|छक्का|\bchh?akka\b|maximum/i.test(t) && ball.batRuns !== 6) return false;
     if (/\bfour\b|चौका|\bchauka\b/i.test(t) && ball.batRuns !== 4) return false;
@@ -106,7 +112,7 @@ async function writeLive() {
   if (!queue.length || !llmReady()) return;
   const jobs = queue; queue = [];
   const out = await askLlmJson({ who: 'background', timeoutMs: 12000, maxTokens: 2500,
-    system: 'You are a cricket commentator. For each ball in the JSON list write one lively line under 140 characters, '
+    system: 'You are a cricket commentator. For each ball in the JSON list write ONE very short, crisp, lively line: at most 9 words and under 65 characters, '
       + 'in English ("en"), Hindi in Devanagari ("hi") and Hinglish ("hing"). Use ONLY facts given for that ball. '
       + 'Never add a number, player, milestone or event that is not there. Keep player names in Latin letters. '
       + 'Reply with ONLY a JSON array: [{"seq":1,"en":"","hi":"","hing":""}]',

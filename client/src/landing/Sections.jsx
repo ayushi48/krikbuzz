@@ -12,7 +12,7 @@ export function Numbers() {
   const items = [
     { v: <CountUp to={38} suffix=" ms" />, k: 'Slowest delivery with 1,000 fans connected' },
     { v: <CountUp to={0} />, k: 'Balls missed or out of order in that test' },
-    { v: <CountUp to={8} suffix=" s" />, k: 'A new ball, all day, every day' },
+    { v: <CountUp to={3} suffix=" s" />, k: 'At most between two balls, all day, every day' },
     { v: <CountUp to={3} />, k: 'Commentary languages for every ball' },
   ];
   return (
@@ -65,7 +65,7 @@ export function LifeOfBall() {
       <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden">
         <div className="grid-bg absolute inset-0" aria-hidden="true" />
         <div className="relative mx-auto w-full max-w-5xl px-5">
-          <Heading kicker="How it works" title={<>The life of <span className="text-gradient">a ball</span></>}>Keep scrolling. This is the trip every ball takes, every 8 seconds.</Heading>
+          <Heading kicker="How it works" title={<>The life of <span className="text-gradient">a ball</span></>}>Keep scrolling. This is the trip every ball takes, every 3 seconds or faster.</Heading>
           <div className="relative mx-10 mt-16 h-2 rounded-full bg-white/10 sm:mx-16">
             <motion.div className="absolute inset-y-0 left-0 rounded-full bg-linear-to-r from-s1 via-neon to-ball" style={{ width: left }} />
             {STEPS.map((x, i) => (

@@ -33,7 +33,7 @@
 </p>
 
 > [!NOTE]
-> All teams, players, stadiums and sponsors are made up. The live match is made by our own simulator, and it never stops: a new ball every 8 seconds, all day, every day.
+> All teams, players, stadiums and sponsors are made up. The live match is made by our own simulator, and it never stops: a new ball at least every 3 seconds, all day, every day.
 
 ---
 
@@ -252,7 +252,7 @@ Wides, no-balls, free hits, strike changes, bowler limits, powerplays, chases, s
 <td width="50%" valign="top">
 
 #### ⏱️ Demo Speed
-One ball every 8 s. Raise it at the bottom of the page. **Restart all matches** starts everything again.
+One ball every 8 s on these 20 demo matches. Raise it at the bottom of the page. **Restart all matches** starts everything again.
 
 </td>
 </tr>
@@ -391,7 +391,7 @@ sequenceDiagram
   participant F as 📱 Fans
   participant BG as Background jobs
 
-  T->>SIM: every ball (8 s by default)
+  T->>SIM: every ball (2.5 s by default)
   SIM->>SC: what happened on this ball
   SC-->>SIM: the new score
   Note over SIM,DB: First ball of an over? Lock the over first
@@ -704,7 +704,6 @@ Full-stack web developer and DSA enthusiast, building scalable architectures, ef
 
 <p>
   <a href="https://github.com/ayushi48"><img src="https://img.shields.io/badge/GitHub-ayushi48-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"/></a>
-  <a href="https://www.linkedin.com/in/YOUR-LINKEDIN-ID"><img src="https://img.shields.io/badge/LinkedIn-Ayushi%20Kumari-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"/></a>
   <a href="https://krikbuzz-live-l77v.onrender.com"><img src="https://img.shields.io/badge/Project-Krikbuzz%20Live-FF3358?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Krikbuzz Live"/></a>
 </p>
 

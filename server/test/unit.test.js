@@ -5,7 +5,8 @@ import { createLoop, nextOutcome } from '../src/engine/simulator.js';
 import { TEAMS } from '../src/engine/teams.js';
 import { bucketOf, pointsFor } from '../src/services/predictions.js';
 import { checkNames, checkNumbers, numbersIn } from '../src/ai/guard.js';
-import { validBankLine, validLiveLine } from '../src/ai/commentary.js';
+import { validBankLine, validLiveLine, MAX_BANK } from '../src/ai/commentary.js';
+import { LINES } from '../src/ai/lines.js';
 import { wordFilter } from '../src/ai/moderation.js';
 import { route } from '../src/ai/ask.js';
 import { runTool, TOOLS } from '../src/ai/stats.js';
@@ -156,5 +157,14 @@ test('Google sign-in: only a real, fresh token made for our site is accepted', a
   assert.deepEqual(await verifyGoogle(await make(), 'our-site', keys), { googleId: '123', email: 'fan@gmail.com', name: 'Fan' });
   for (const wrong of [{ key: evil.privateKey }, { aud: 'other-site' }, { iss: 'https://evil.io' }, { exp: '-1m' }, { email_verified: false }]) {
     await assert.rejects(verifyGoogle(await make(wrong), 'our-site', keys), JSON.stringify(Object.keys(wrong)));
+  }
+});
+
+test('hand-written commentary is short and crisp in all 3 languages (readable in one ball)', () => {
+  for (const [event, variants] of Object.entries(LINES)) {
+    for (const [en, hi, hing] of variants) {
+      for (const t of [en, hi, hing]) assert.ok(t.length <= MAX_BANK, `${event}: "${t}" is ${t.length} characters`);
+      assert.ok(en.split(/\s+/).length <= 8, `${event}: "${en}" has too many words`);
+    }
   }
 });

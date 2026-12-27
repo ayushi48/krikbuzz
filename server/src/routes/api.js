@@ -170,7 +170,7 @@ export function api(runners) {
     const { action = 'ball', event, ms } = req.body || {};
     if (!['ball', 'pause', 'resume', 'speed'].includes(action)) return bad(res, 'action must be ball, pause, resume or speed');
     if (event !== undefined && !EVENTS.includes(event)) return bad(res, `event must be one of ${EVENTS.join(', ')}`);
-    if (action === 'speed' && !(Number.isInteger(ms) && ms >= 1000 && ms <= 15000)) return bad(res, 'ms must be 1000 to 15000');
+    if (action === 'speed' && !(Number.isInteger(ms) && ms >= 500 && ms <= 3000)) return bad(res, 'ms must be 500 to 3000 (a ball at least every 3 s)');
     const cmd = { matchId: req.params.id, action, event, ms, from: config.instanceId };
     const m = runners[req.params.id];
     if (action === 'speed') bus.toRoom(req.params.id, { type: 'speed', ms }); // pages pace the 3D view to the new rhythm

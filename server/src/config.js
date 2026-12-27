@@ -37,9 +37,9 @@ export const config = {
   admin: { email: (env.ADMIN_EMAIL || '').toLowerCase(), password: env.ADMIN_PASSWORD || '' },
   fan: { email: (env.FAN_EMAIL || '').toLowerCase(), password: env.FAN_PASSWORD || '' },
   googleClientId: env.GOOGLE_CLIENT_ID || '', // public value, empty = Google button hidden
-  // The contract says at least one ball every 3 s. 2.5 s leaves room for slow networks.
-  // One ball every 8 s by default: long enough for the 3D view to play each ball at normal speed.
-  ballMs: Math.min(15000, Math.max(200, int(env.BALL_INTERVAL_MS, 8000))),
+  // The contract says at least one ball every 3 s. 2.5 s leaves room for slow networks, and 3 s is the most we allow.
+  // The 3D view speeds each ball up to fit (see director.js), so nothing is skipped.
+  ballMs: Math.min(3000, Math.max(200, int(env.BALL_INTERVAL_MS, 2500))),
   overs: int(env.OVERS_PER_INNINGS, 20),
   // Free hosts (like Render free) sleep after 15 min with no visitors. The server visits its own public link
   // every 10 min so the match stays live. Render sets RENDER_EXTERNAL_URL by itself. KEEP_AWAKE_URL=off turns it off.
