@@ -29,7 +29,7 @@
   <a href="#-screenshots"><b>📸 Screenshots</b></a> ·
   <a href="#-module-5--system-architecture"><b>🧩 Architecture</b></a> ·
   <a href="#-module-9--run-it-on-your-computer"><b>💻 Run locally</b></a> ·
-  <a href="#-module-12--author-and-contributors"><b>👤 Author</b></a>
+  <a href="#-module-14--author-and-contributors"><b>👤 Author</b></a>
 </p>
 
 > [!NOTE]
@@ -88,7 +88,11 @@
 <td align="center"><a href="#-module-9--run-it-on-your-computer">💻<br/><b>Run Locally</b></a><br/><sub>Setup commands</sub></td>
 <td align="center"><a href="#-module-10--tests">🧪<br/><b>Tests</b></a><br/><sub>Unit, contract, load</sub></td>
 <td align="center"><a href="#-module-11--api">🔌<br/><b>API</b></a><br/><sub>Endpoints</sub></td>
-<td align="center"><a href="#-module-12--author-and-contributors">👤<br/><b>Author</b></a><br/><sub>Author & contributors</sub></td>
+<td align="center"><a href="#-module-14--author-and-contributors">👤<br/><b>Author</b></a><br/><sub>Author & contributors</sub></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><a href="#-module-12--feature-status">✅<br/><b>Feature Status</b></a><br/><sub>What is done</sub></td>
+<td align="center" colspan="2"><a href="#-module-13--ai-usage-log">📝<br/><b>AI Usage Log</b></a><br/><sub>Where AI was used</sub></td>
 </tr>
 </table>
 
@@ -107,7 +111,7 @@ Every ball flips onto the board. A SIX, a FOUR or a wicket takes over the whole 
 <td width="50%" valign="top">
 
 #### 🎥 3D Stadium
-Watch the same balls as the ball-by-ball feed, in 3D. Video controls like YouTube: a timeline with wickets, sixes and fours marked, back 10 s, replay the last ball, forward 10 s, speed 1x / 2x / 4x, and **GO LIVE** to jump to the newest ball. Five cameras.
+Watch the same balls as the ball-by-ball feed, in 3D. Video controls like YouTube: a timeline with wickets, sixes and fours marked, back 10 s, replay the last ball, forward 10 s, speed 1x / 2x / 4x, and **GO LIVE** to jump to the newest ball. **★ Highlights** plays every four, six and wicket so far in slow motion, while the scoreboard stays live. Five cameras.
 
 </td>
 </tr>
@@ -688,7 +692,49 @@ npm run load -- http://localhost:4001 50 20 http://localhost:4002   # 50 fans sp
 
 ---
 
-## 👤 Module 12 — Author and Contributors
+## ✅ Module 12 — Feature Status
+
+| | Feature | Status |
+|---|---|:---:|
+| M1 | Sign up, log in, Google sign-in, fan and admin roles checked on the server | ✅ Done |
+| M2 | Every ball stored with a sequence number, full scorecard, only legal balls count in an over | ✅ Done |
+| M3 | WebSocket to every fan, missed balls replayed in order before live ones | ✅ Done |
+| M4 | Predictions: locked at over start, one per fan per over, 10 / 3 points, live leaderboard | ✅ Done |
+| M5 | Live chat, 5 messages per 10 s (429), word filter + AI moderation (422) | ✅ Done |
+| M6 | AI commentary, "Ask the match" with refusals | ✅ Done |
+| M7 | Mobile first, loading / empty / error states, keyboard and screen reader support | ✅ Done |
+| G1 | Several servers with Redis pub/sub, automatic takeover if one dies | ✅ Done |
+| G2 | Innings summary with 3 highlights | ✅ Done |
+| Bonus | Wicket push alerts, offline scorecard (PWA), voice questions | ✅ Done |
+| Extra | 3D stadium with video controls and highlights, 20 demo matches, 3 languages, win chance and graphs, a chat room for every match, dark and light colours | ✅ Done |
+
+**Known limits**
+
+- The live link runs one server on Render's free plan. Two servers are tested with Docker Compose and GitHub Actions.
+- Voice questions need a browser with speech recognition, such as Chrome.
+- On iPhone, wicket alerts need the site added to the Home Screen first.
+
+---
+
+## 📝 Module 13 — AI Usage Log
+
+**AI inside the product**
+
+| Where | What the AI does | What stops it from inventing things |
+|---|---|---|
+| Commentary | Writes reusable lines with blanks, and fresh lines while fans watch | Checked for numbers, names and events that are not in that ball |
+| Ask the match | Picks a tool, or rewords a finished answer | Our code counts the numbers. The checker rejects any new number or name |
+| Innings summary | Rewords 3 facts | Each line is checked against its own fact |
+| Chat | Decides if a message is abusive | The word filter runs first and keeps working if the AI is down |
+
+**AI used to build it**
+
+- Claude (Anthropic) was used to plan the project and to write code, tests and documents.
+- My part: choosing the features and the design, trying each version in the browser, and asking for fixes and changes.
+
+---
+
+## 👤 Module 14 — Author and Contributors
 
 <table>
 <tr>
