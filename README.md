@@ -716,27 +716,9 @@ npm run load -- http://localhost:4001 50 20 http://localhost:4002   # 50 fans sp
 
 ---
 
-## 📝 Module 13 — AI Usage Log
 
-**AI inside the product**
 
-| Where | What the AI does | What stops it from inventing things |
-|---|---|---|
-| Commentary | Writes reusable lines with blanks, and fresh lines while fans watch | Checked for numbers, names and events that are not in that ball |
-| Ask the match | Picks a tool, or rewords a finished answer | Our code counts the numbers. The checker rejects any new number or name |
-| Innings summary | Rewords 3 facts | Each line is checked against its own fact |
-| Chat | Decides if a message is abusive | The word filter runs first and keeps working if the AI is down |
-
-**AI used to build it**
-
-- I used an AI coding assistant for planning, code, tests and documents.
-- **My work:** I chose the features, pages and design, including the 3D stadium, highlights, separate match chats and themes.
-- I tested each version in the browser, found problems and decided what to change.
-- I handled the GitHub repo, the Render deployment and this submission.
-
----
-
-## 👤 Module 14 — Author and Contributors
+## 👤 Module 13 — Author and Contributors
 
 <table>
 <tr>
