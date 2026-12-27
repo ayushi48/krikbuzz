@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/No%20Sign--up-Needed-2E7D32?style=for-the-badge&logo=checkmarx&logoColor=white" alt="No sign-up needed"/>
   <img src="https://img.shields.io/badge/Works-Offline-0A66C2?style=for-the-badge&logo=pwa&logoColor=white" alt="Works offline"/>
   <img src="https://img.shields.io/badge/English%20%7C%20हिन्दी%20%7C%20Hinglish-FFC83D?style=for-the-badge&logo=googletranslate&logoColor=black" alt="Languages"/>
+  <a href="#55-two-servers-one-match"><img src="https://img.shields.io/badge/2%20Servers-Redis%20Shared-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Two servers with Redis"/></a>
   <a href="ARCHITECTURE.md"><img src="https://img.shields.io/badge/Architecture-Docs-7C3AED?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Architecture docs"/></a>
 </p>
 
@@ -425,20 +426,51 @@ sequenceDiagram
   Note over HUB,F: A live ball during catch-up is not sent out of turn.<br/>The hub reads again, then sends only lastSent + 1.
 ```
 
-### 5.5 Many servers, one match
+### 5.5 Two servers, one match
+
+We run **2 servers** side by side, sharing one MongoDB and one Redis. A fan can join either server and sees the same balls, in the same order, at the same moment.
 
 ```mermaid
 flowchart TB
-  A["Server A<br/>holds the 5 s lease"] -->|runs the match| M(("🏏 Match"))
-  B["Server B"] -.->|waiting| L{"Lease ended?"}
-  C["Server C"] -.->|waiting| L
-  L -->|yes| T["One server takes over"]
-  T --> M
-  A -->|"crash"| X["Lease runs out after 5 s"]
-  X --> L
+  F1["📱 Fans on server 1"] <-->|"/ws"| A
+  F2["📱 Fans on server 2"] <-->|"/ws"| B
+
+  A["🖧 Server 1 · port 4001<br/>leader: holds the 5 s lease,<br/>runs the match"]
+  B["🖧 Server 2 · port 4002<br/>follower: sends balls to its fans,<br/>ready to take over"]
+
+  DB[("🍃 MongoDB<br/>balls + lease")]
+  R{{"🔴 Redis pub/sub"}}
+
+  A -->|"1. save ball"| DB
+  A -->|"2. publish ball"| R
+  R -->|"ball"| B
+  B -->|"missed balls"| DB
+  B -.->|"Server 1 dies:<br/>takes the lease after 5 s"| DB
+
+  classDef server fill:#0c1324,stroke:#38bdf8,color:#eef3ff
+  classDef data fill:#0c1324,stroke:#ffc83d,color:#eef3ff
+  classDef fan fill:#0c1324,stroke:#2ef2a4,color:#eef3ff
+  class A,B server
+  class DB,R data
+  class F1,F2 fan
 ```
 
-> In our test we killed the leader. The gap between two balls was 5 s once, and no ball was lost or repeated. If two servers ever try to save the same ball, the unique `seq` index lets only one win.
+| | What happens |
+|---|---|
+| 👑 **One leader** | Only one server runs the match. It holds a 5 s lease in MongoDB and renews it. |
+| 📣 **Shared through Redis** | The leader saves each ball, then publishes it on Redis. The other server sends it to its own fans. |
+| 🔁 **Takeover** | If the leader stops normally, it gives the lease back at once. If it crashes, the other server takes over when the lease ends. |
+| 🛟 **No lost balls** | If Redis drops a message, a check every 1.5 s finds the missing ball in MongoDB. If both servers try to save the same ball, the unique `seq` index lets only one win. |
+
+**Where the 2 servers run**
+
+| Where | How |
+|---|---|
+| 🐳 Docker Compose | `docker compose up --build` starts `app1` (port 4001) and `app2` (port 4002) with MongoDB and Redis |
+| ⚙️ GitHub Actions | On every push, [ci.yml](.github/workflows/ci.yml) starts two servers, runs the contract tests on server 2, and load-tests 50 fans split across both |
+| 🌐 Live link (Render) | One server on the free plan. The same code works as two servers as soon as `REDIS_URL` is set |
+
+> In our test we killed the leader. The gap between two balls was 5 s once, and no ball was lost or repeated.
 
 ### 5.6 Data model (MongoDB)
 
@@ -472,8 +504,8 @@ flowchart TB
 <tr>
 <td width="50%" valign="top">
 
-#### 🖧 Many Servers, One Match
-Servers share balls through Redis. One holds a 5 second lease and runs the match. If it dies, another takes over.
+#### 🖧 Two Servers, One Match
+2 servers share balls through Redis. One holds a 5 second lease and runs the match. If it dies, the other takes over. Tested on every push. [See how](#55-two-servers-one-match)
 
 </td>
 <td width="50%" valign="top">
@@ -597,7 +629,15 @@ For development use two terminals: `npm run dev:server` and `npm run dev:client`
 <summary><b>🐳 Two servers with Redis</b></summary>
 <br/>
 
-Two servers with Redis, in one command: `docker compose up --build`, then open ports 4001 and 4002.
+Start 2 servers, MongoDB and Redis in one command:
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:4001** (server 1) and **http://localhost:4002** (server 2) side by side. Both show the same ball at the same moment. Stop one of them, and the other carries on with the match within 5 seconds.
+
+This local setup uses its own logins from [docker-compose.yml](docker-compose.yml): `admin@krikbuzz.live` / `admin1234` and `fan@krikbuzz.live` / `fan12345`.
 
 </details>
 
@@ -618,6 +658,7 @@ npm test                                                  # unit tests, no datab
 npm run test:contract                                     # checks the full API contract on localhost:4000
 BASE_URL=https://your-app.example npm run test:contract   # the same on the live link
 npm run load -- https://your-app.example 50 30            # 50 fans for 30 s, then all reconnect at once
+npm run load -- http://localhost:4001 50 20 http://localhost:4002   # 50 fans split across 2 servers
 ```
 
 | 👥 Fans | ❌ Balls missed | 🔀 Out of order | ⏱️ Slowest delivery | 🔁 Wrong replays after reconnect |
