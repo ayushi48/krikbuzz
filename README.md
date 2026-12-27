@@ -8,7 +8,7 @@ A live cricket match centre that never drops a ball. Lose your network and every
 - Works offline
 - English, हिन्दी, Hinglish
 
-**Live link:** _add your link here_
+**Live link:** https://krikbuzz-live-l77v.onrender.com
 
 All teams, players, stadiums and sponsors are made up. The live match is made by our own simulator, and it never stops: a new ball every 8 seconds, all day, every day.
 
